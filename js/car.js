@@ -106,7 +106,7 @@ export function carSvg(d) {
   <g class="hot" data-act="trunk" data-label="Takaluukku"><path class="zone ${open(v.rt) ? 'open' : ''}" d="M46 344Q100 362 154 344L150 400Q100 412 50 400Z"/>
     ${open(v.rt) ? '<path d="M48 404Q100 440 152 404" stroke="var(--warn)" stroke-width="3" fill="none"/>' : ''}</g>
   ${plugged ? `<path d="M22 338C2 352 -14 372 -18 420" stroke="#2c3138" stroke-width="5" fill="none" stroke-linecap="round"/>
-    <path d="M22 338C2 352 -14 372 -18 420" stroke="${charging ? 'var(--accent)' : '#5a6270'}" stroke-width="2" fill="none" stroke-linecap="round" stroke-dasharray="${charging ? '4 7' : 'none'}">${charging ? '<animate attributeName="stroke-dashoffset" from="22" to="0" dur=".8s" repeatCount="indefinite"/>' : ''}</path>` : ''}
+    <path d="M22 338C2 352 -14 372 -18 420" stroke="${charging ? 'var(--accent)' : '#5a6270'}" stroke-width="2" fill="none" stroke-linecap="round" stroke-dasharray="${charging ? '4 7' : 'none'}">${charging ? '<animate attributeName="stroke-dashoffset" from="0" to="22" dur=".8s" repeatCount="indefinite"/>' : ''}</path>` : ''}
   <g class="hot" data-act="chargeport" data-label="Latausluukku">
     ${charging ? '<circle cx="24" cy="334" r="22" fill="url(#glow)"><animate attributeName="r" values="14;24;14" dur="2s" repeatCount="indefinite"/></circle>' : ''}
     <circle cx="25" cy="334" r="6.5" fill="${c.charge_port_door_open ? (charging ? 'var(--accent)' : 'var(--warn)') : dark}" stroke="${line}"/>

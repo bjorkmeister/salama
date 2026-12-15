@@ -8,7 +8,8 @@ import { esc, toast, confirmModal, ago, fmtNum, parseHhmm, MI } from './ui.js';
 import { homeView, climateView, chargeView, securityView, carSvg } from './views.js';
 import { moreView, moreActions, mapPanel } from './more.js';
 import * as demo from './demo.js';
-import { statsView, SCENES } from './features.js';
+import { statsView, SCENES, departMinutes } from './features.js';
+import { getWeather, demoWeather, warmSteps, nextDeparture, hourAt } from './weather.js';
 import { record, loadHistory, historyCsv, clearHistory } from './history.js';
 import { getPrices } from './spot.js';
 import { download, copyText } from './ui.js';
@@ -108,6 +109,17 @@ function renderView() {
   el.innerHTML = banner() + `<div class="${stale}">${html}</div>`;
   if (state.tab === 'map') mountMap();
   if (state.tab === 'charge' && !state.spot) loadSpot();
+  if ((state.tab === 'home' || state.tab === 'climate') && !state.weather && d?.drive_state?.latitude != null) loadWeather();
+}
+
+async function loadWeather(force = false) {
+  const ds = state.data?.drive_state;
+  if (ds?.latitude == null) return;
+  state.weather = { loading: true };
+  try {
+    state.weather = store.demo ? demoWeather() : await getWeather(ds.latitude, ds.longitude, { force });
+  } catch (e) { state.weather = { error: e.message }; }
+  if (state.tab === 'home' || state.tab === 'climate') renderView();
 }
 
 async function loadSpot(force = false) {
@@ -292,7 +304,11 @@ async function runScene(id, el) {
   const sc = SCENES[id];
   if (!sc) return toast('Tuntematon kohtaus', 'err');
   if (!state.data) return toast('Auton tiedot puuttuvat – päivitä ensin', 'err');
-  const steps = sc.steps(state.data);
+  return runSteps(sc.name, sc.steps(state.data), el);
+}
+
+async function runSteps(name, steps, el) {
+  const sc = { name };
   if (!(await confirmModal({ title: `Suoritetaanko “${sc.name}”?`, text: steps.map((s) => s[2]).join(' · '), ok: 'Suorita' }))) return;
   busy(el, true);
   const fails = [];
@@ -311,6 +327,24 @@ async function runScene(id, el) {
 const DAY_EN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 const ACTIONS = {
+  'wx-load': () => loadWeather(true),
+  'wx-warm': (el) => {
+    const w = state.weather;
+    const h = w?.now ? { temp: w.now.temp, code: w.now.code } : null;
+    if (!h || h.temp == null) return toast('Säätietoja ei ole', 'err');
+    const steps = warmSteps(h, state.data);
+    runSteps(h.temp >= 25 ? 'Viilennä nyt' : 'Lämmitä nyt', steps, el);
+  },
+  async 'wx-schedule'(el) {
+    const dep = +el.dataset.dep, t = new Date(+el.dataset.time);
+    const hm = `${String(Math.floor(dep / 60)).padStart(2, '0')}.${String(dep % 60).padStart(2, '0')}`;
+    if (!(await confirmModal({ title: `Ajastetaanko esilämmitys valmiiksi klo ${hm}?`, text: 'Auto lämmittää matkustamon ja akun itse niin, että ne ovat valmiita lähtöhetkellä. Ajastus tallentuu autoon kertaluonteisena.', ok: 'Ajasta' }))) return;
+    const ok = await runCmd('add_precondition_schedule', { precondition_time: dep, days_of_week: DAY_EN[t.getDay()], one_time: true, enabled: true, name: 'Salama: sää', ...latlon() }, { el, label: `Esilämmitys ajastettu klo ${hm}` });
+    if (!ok) {
+      toast('Kokeillaan ajastettua lähtöä…', 'info');
+      await runCmd('set_scheduled_departure', { enable: true, departure_time: dep, preconditioning_enabled: true }, { el, label: `Ajastettu lähtö klo ${hm} esilämmityksellä` });
+    }
+  },
   scene: (el) => runScene(el.dataset.scene, el),
   'copy-text': (el) => copyText(el.dataset.text),
   'spot-load': () => loadSpot(true),
@@ -354,8 +388,8 @@ const ACTIONS = {
   },
   setup: () => { state.tab = 'more'; state.sub = 'setup'; render(); },
   welcome: () => { state.tab = 'home'; render(); },
-  demo: () => { store.demo = true; state.vin = null; state.data = null; state.tab = 'home'; store.tab = 'home'; render(); refresh(); },
-  'exit-demo': () => { store.demo = false; state.vin = null; state.data = null; state.summary = null; state.nearby = null; render(); if (isLoggedIn()) refresh(); },
+  demo: () => { store.demo = true; state.vin = null; state.data = null; state.weather = null; state.spot = null; state.tab = 'home'; store.tab = 'home'; render(); refresh(); },
+  'exit-demo': () => { store.demo = false; state.vin = null; state.data = null; state.weather = null; state.spot = null; state.summary = null; state.nearby = null; render(); if (isLoggedIn()) refresh(); },
   'demo-sleep': () => { demo.setAsleep(true); state.summary = { ...state.summary, state: 'asleep' }; render(); toast('Demo-auto nukahti'); },
   'goto-map': () => switchTab('map'),
   frunk: (el) => runCmd('actuate_trunk', { which_trunk: 'front' }, { el, label: 'Etuluukku auki', confirm: 'Avataanko etuluukku?' }),
@@ -492,6 +526,8 @@ document.addEventListener('input', (e) => {
   if (out) document.getElementById(out[0]).textContent = out[1];
 });
 document.addEventListener('change', async (e) => {
+  const auto = e.target.closest('[data-autosubmit]');
+  if (auto) { auto.form?.requestSubmit(); return; }
   const s = e.target.closest('[data-slider]');
   if (!s) return;
   state.interacting = false;
@@ -505,6 +541,10 @@ document.addEventListener('pointerup', () => { if (state.interacting) setTimeout
 // Lomakkeet
 const days = (form, name) => [...form.querySelectorAll(`[data-days="${name}"] button.active`)].map((b) => b.dataset.day).join(',');
 const FORMS = {
+  wx: (f, fd) => {
+    store.patchSettings({ departTime: parseHhmm(fd.get('dep')) });
+    renderView();
+  },
   spot: (f, fd) => {
     state.spotDeparture = parseHhmm(fd.get('dep'));
     state.spotTarget = +fd.get('target');

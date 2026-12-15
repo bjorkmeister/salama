@@ -21,6 +21,8 @@ const ALLOWED_HOSTS = new Set([
   // Pörssisähkön hinnat (älylataus)
   'api.porssisahko.net',
   'api.spot-hinta.fi',
+  // Sää (esilämmityssuositus)
+  'api.open-meteo.com',
 ]);
 
 export default {

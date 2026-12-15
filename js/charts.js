@@ -16,8 +16,10 @@ function niceMax(v) {
  */
 export function barChart(data, { height = 170, unit = '', digits = 0, legend = '', ariaLabel = '' } = {}) {
   if (!data.length) return '<p class="muted small">Ei dataa vielä.</p>';
-  const minV = Math.min(0, ...data.map((d) => d.v));
-  const max = niceMax(Math.max(...data.map((d) => d.v)));
+  const rawMin = Math.min(0, ...data.map((d) => d.v));
+  const rawMax = Math.max(...data.map((d) => d.v));
+  const minV = rawMin < 0 ? -niceMax(-rawMin) : 0;
+  const max = rawMax <= 0 ? 0 : niceMax(rawMax);
   const span = max - minV || 1;
   const grid = [0, 0.5, 1].map((f) => minV + span * f);
   const y = (v) => ((v - minV) / span) * 100;

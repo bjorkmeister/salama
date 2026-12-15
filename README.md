@@ -15,6 +15,7 @@ tietokantaa ei tarvita, vain pieni ilmainen Cloudflare Worker välittämään ku
 | **Koti** | Auto ylhäältä päin omalla värillään (ovet, luukut, ikkunat, latauskaapeli, rengaspaineet, istuinlämmitys lasikaton läpi), tilasymbolit, akku ja toimintamatka, pikatoiminnot, media ja sijainti |
 | **Ilmasto** | Ilmastointi päälle ja pois, lämpötila, istuinlämmitys (myös takana), istuintuuletus, rattilämmitys, automaattinen istuin- ja rattilämmitys, max-sulatus, pidä päällä- / koira- / leiritila, bioase-suoja, ylikuumenemissuoja (tila ja lämpötila), esilämmitysaikataulut |
 | **Lataus** | Aloitus ja lopetus, latausluukku, latausraja, latausvirta, vakio- tai maksimilataus, ajastettu lähtö (esilämmitys ja yösähkö), latausaikataulut, lähimmät Superchargerit ja navigointi niille |
+| **Sää ja lähtö** | Sääennuste auton sijaintiin ja lähtöhetkelle, esilämmityssuositus pakkasen mukaan (kesto, max-sulatus, istuin- ja rattilämmitys), esilämmityksen ajastus autoon ja *Lämmitä nyt* yhdellä napautuksella (Open-Meteo) |
 | **Älylataus** | Hakee pörssisähkön tuntihinnat, laskee halvimman latausikkunan ennen lähtöaikaa ja tallentaa sen latausaikatauluksi suoraan autoon |
 | **Kartta** | Auton sijainti ja suunta, osoitteen tai karttapisteen lähetys auton navigaattoriin, lähin Supercharger, HomeLink |
 | **Turva** | Lukitus, etu- ja takaluukku, ikkunat, kattoluukku, Cybertruckin lavakate, vartiotila, vierastila, valet-tila, PIN ajamiseen, nopeusrajoitin, avaimeton ajo |
@@ -35,7 +36,8 @@ Oma Cloudflare Worker (CORS-välityspalvelin, ilmainen)
   ├─► auth.tesla.com / fleet-auth…        kirjautuminen (OAuth 2.0 + PKCE)
   ├─► fleet-api.prd.eu.vn.cloud.tesla.com  tiedot (REST) ja allekirjoitetut komennot (signed_command)
   │                                        → auto tarkistaa allekirjoituksen virtuaaliavainta vasten
-  └─► api.porssisahko.net / api.spot-hinta.fi   pörssisähkön hinnat (jos selain ei saa niitä suoraan)
+  ├─► api.porssisahko.net / api.spot-hinta.fi   pörssisähkön hinnat (jos selain ei saa niitä suoraan)
+  └─► api.open-meteo.com                     sääennuste (jos selain ei saa sitä suoraan)
 
 <käyttäjä>.github.io/.well-known/appspecific/com.tesla.3p.public-key.pem  ← Tesla lukee julkisen avaimen
 ```
@@ -124,7 +126,7 @@ npx wrangler deploy
 </details>
 
 > Jos päivität Salaman uuteen versioon, liitä tarvittaessa myös uusin `worker/cors-proxy.js`
-> Workeriin. Esimerkiksi pörssisähkön hintapalvelut lisättiin Workeriin myöhemmin.
+> Workeriin. Esimerkiksi pörssisähkön hintapalvelut ja sääpalvelu lisättiin Workeriin myöhemmin.
 
 ### 4. Loput tehdään sovelluksessa: Lisää → Käyttöönotto
 
@@ -159,7 +161,7 @@ npx wrangler deploy
 | *"Auto ei tunnista tätä avainta"* | Virtuaaliavainta ei ole lisätty autoon (vaihe 4.5), tai avain vaihdettiin sen jälkeen |
 | Kirjautuminen palaa virheeseen | Redirect URI ei täsmää kehittäjäportaalin arvoon (kauttaviiva lopussa) |
 | Chrome näyttää *"Dangerous site"* | Googlen automaattitarkistus voi pitää Tesla-kirjautumisesta kertovaa sivua kalastelusivuna. Sivu ei kysy salasanaa. Ilmoita virheestä osoitteessa [safebrowsing.google.com/safebrowsing/report_error](https://safebrowsing.google.com/safebrowsing/report_error/). Varoitus ei estä Teslaa lukemasta avainta |
-| Pörssisähkön hinnat eivät lataudu | Päivitä Workerin koodi uusimpaan `worker/cors-proxy.js`-versioon |
+| Pörssisähkön hinnat tai sää eivät lataudu | Päivitä Workerin koodi uusimpaan `worker/cors-proxy.js`-versioon |
 
 ## Hyvä tietää
 
@@ -192,6 +194,7 @@ python3 -m http.server 8000     # avaa http://localhost:8000 → Kokeile demoa
 | `js/car.js` | Auton piirros ja tilasymbolit |
 | `js/features.js` | Kohtaukset, älylataus ja tilastot |
 | `js/spot.js` | Pörssisähkön hinnat ja halvimman latausikkunan laskenta |
+| `js/weather.js` | Sääennuste ja esilämmityssuositus |
 | `js/history.js` | Paikallinen historia ja tilastolaskenta |
 | `js/charts.js` | Kaaviot |
 | `js/app.js`, `views.js`, `more.js`, `ui.js` | Käyttöliittymä |

@@ -63,6 +63,10 @@ const P = {
   sound: '<path d="M4 10v4h3l6 4V6l-6 4H4z"/><path d="M17 9l4 6M21 9l-4 6"/>',
   alertlist: '<path d="M8 6h13M8 12h13M8 18h13"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/>',
   steering: '<circle cx="12" cy="12" r="9"/><path d="M3.2 11h5.3l1.5 2h4l1.5-2h5.3M12 15v6"/>',
+  cloud: '<path d="M7 18h10a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.1 9.5 4.3 4.3 0 0 0 7 18z"/>',
+  rain: '<path d="M7 14h10a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.1 5.5 4.3 4.3 0 0 0 7 14z"/><path d="M8 17l-1 3M12 17l-1 3M16 17l-1 3"/>',
+  fog: '<path d="M4 9h16M3 13h18M5 17h14"/><path d="M8 5h8"/>',
+  storm: '<path d="M7 14h10a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.1 5.5 4.3 4.3 0 0 0 7 14z"/><path d="m12 14-2 4h3l-2 4"/>',
   chart: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
   tonneau: '<path d="M3 15h18M5 15V9h14v6M3 19h18"/>',
 };

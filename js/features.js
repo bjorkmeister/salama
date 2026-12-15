@@ -6,6 +6,7 @@ import { barChart, lineChart } from './charts.js';
 import { computeStats, loadHistory, demoHistory } from './history.js';
 import { cheapestWindow, nextTime } from './spot.js';
 import { store } from './store.js';
+import { describe, advice, nextDeparture, hourAt } from './weather.js';
 
 // ---------------- Kohtaukset ----------------
 
@@ -48,6 +49,58 @@ export function scenesCard() {
     <details class="links"><summary class="small muted">Pikalinkit (kotinäyttö, iPhonen Pikakomennot)</summary>
       <div class="list">${Object.entries(SCENES).map(([id, s]) => `<div class="item">${icon('copy')}<div class="grow"><div class="t">${esc(s.name)}</div><div class="muted tiny">${esc(base)}?scene=${id}</div></div><button class="btn sm" data-act="copy-text" data-text="${esc(`${base}?scene=${id}`)}">Kopioi</button></div>`).join('')}</div>
       <p class="muted tiny" style="margin:6px 0 0">Linkki avaa sovelluksen ja kysyy vahvistuksen ennen kohtauksen suorittamista.</p></details>
+  </section>`;
+}
+
+// ---------------- Sää ja esilämmitys ----------------
+
+export function departMinutes(d) {
+  const s = store.settings.departTime;
+  if (s !== undefined && s !== null && s !== '') return +s;
+  return d.charge_state?.scheduled_departure_time_minutes ?? 450;
+}
+
+export function weatherCard(d, st) {
+  const ds = d.drive_state || {};
+  const w = st.weather;
+  const depMin = departMinutes(d);
+  const head = `<div class="card-head"><h2>${icon('thermo')}Sää ja lähtö</h2><button class="btn sm" data-act="wx-load">${icon('refresh')}Päivitä</button></div>`;
+  if (ds.latitude == null) return `<section class="card span-12">${head}<p class="muted small">Auton sijainti puuttuu, joten säätä ei voi hakea.</p></section>`;
+  if (!w || w.loading) return `<section class="card span-12">${head}<p class="muted small">Haetaan sääennustetta auton sijaintiin…</p></section>`;
+  if (w.error) return `<section class="card span-12">${head}<p class="small" style="color:var(--warn)">${esc(w.error)}</p></section>`;
+
+  const depT = nextDeparture(depMin);
+  const h = hourAt(w.hours, depT);
+  const a = h ? advice(h) : null;
+  const nowD = describe(w.now.code);
+  const depD = h ? describe(h.code) : null;
+  const day = new Date(depT).toDateString() === new Date().toDateString() ? 'tänään' : 'huomenna';
+  const deg = (v) => (v == null ? '–' : `${fmtNum(v, 0)}°`);
+  const curHour = Math.floor(Date.now() / 3600000) * 3600000;
+  const depHour = h ? h.t : null;
+  const data = w.hours.filter((x) => x.t >= curHour).slice(0, 24).map((x) => {
+    const dt = new Date(x.t);
+    return {
+      v: x.temp, hi: x.t === depHour, now: x.t === curHour,
+      tick: dt.getHours() % 3 === 0 ? String(dt.getHours()).padStart(2, '0') : '',
+      tip: `${dt.toLocaleDateString('fi-FI', { weekday: 'short' })} klo ${String(dt.getHours()).padStart(2, '0')}\n${fmtNum(x.temp, 0)} °C, ${describe(x.code).text.toLowerCase()}${x.feels != null ? `\ntuntuu kuin ${fmtNum(x.feels, 0)} °C` : ''}`,
+    };
+  });
+  const verb = a?.hot ? 'Viilennä nyt' : 'Lämmitä nyt';
+  return `<section class="card span-12 live">${head}
+    <div class="wx">
+      <div class="wx-now">${icon(nowD.icon, 'wx-ic')}<div><div class="wx-temp num">${deg(w.now.temp)}</div>
+        <div class="small">${esc(nowD.text)}</div><div class="muted tiny">tuntuu kuin ${deg(w.now.feels)} · tuuli ${fmtNum(w.now.wind, 0)} m/s</div></div></div>
+      <form class="wx-dep" data-form="wx">
+        <label class="field">Lähtö ${day} klo<input class="input" type="time" name="dep" value="${hhmm(depMin)}" style="width:120px" data-autosubmit></label>
+        ${h ? `<div class="wx-depwx">${icon(depD.icon, 'wx-ic sm')}<div><div class="wx-temp sm num">${deg(h.temp)}</div><div class="muted tiny">${esc(depD.text)}${h.feels != null ? ` · tuntuu ${deg(h.feels)}` : ''}</div></div></div>` : '<p class="muted small">Ennustetta ei vielä ole lähtöajalle.</p>'}
+      </form>
+    </div>
+    ${a ? `<div class="banner ${a.needed ? 'info' : ''}" style="margin:14px 0 0">${icon(a.hot ? 'sun' : a.needed ? 'flame' : 'check')}
+      <div class="grow small">${a.needed ? `<b>Suositus:</b> ${esc(a.tips.join(', '))}.` : 'Ei tarvetta esilämmitykselle.'}${a.note ? `<br><span class="muted">${esc(a.note)}</span>` : ''}</div>
+      <div class="row">${a.needed ? `<button class="btn sm primary" data-act="wx-schedule" data-dep="${depMin}" data-time="${depT}">Ajasta klo ${hhmm(depMin).replace(':', '.')}</button>` : ''}<button class="btn sm" data-act="wx-warm">${verb}</button></div></div>` : ''}
+    <div style="margin-top:14px">${barChart(data, { unit: '°', height: 110, ariaLabel: 'Lämpötilaennuste 24 tuntia', legend: `<span><i class="sw c1"></i>Lämpötila (°C)</span><span><i class="sw c2"></i>Lähtöhetki</span>` })}</div>
+    <p class="muted tiny" style="margin:8px 0 0">Ennuste auton sijaintiin · ${esc(w.source)}. Ajastettu esilämmitys tallentuu autoon, ja auto ajoittaa lämmityksen itse niin, että se on valmis lähtöhetkellä.</p>
   </section>`;
 }
 

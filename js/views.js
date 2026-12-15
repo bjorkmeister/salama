@@ -3,7 +3,7 @@
 import { icon } from './icons.js';
 import { esc, attr, fmtNum, fmtKm, fmtTemp, hhmm, duration, daysText, DAY_NAMES, km, MI } from './ui.js';
 import { carHero } from './car.js';
-import { scenesCard, spotCard } from './features.js';
+import { scenesCard, spotCard, weatherCard } from './features.js';
 
 // ---------- Rakennuspalikat ----------
 
@@ -161,6 +161,7 @@ export function homeView(d, st) {
     </div>
   </div></section>
   <section class="card span-5 live"><div class="card-head"><h2>${icon('spark')}Pikatoiminnot</h2></div><div class="actions">${actions}</div></section>
+  ${weatherCard(d, st)}
   ${scenesCard()}
   <section class="card span-6 live"><div class="card-head"><h2>${icon('music')}Media</h2><span class="muted small">${esc(m.now_playing_source || '')}</span></div>
     <div class="media"><div class="art">${icon('music')}</div><div class="meta">
@@ -221,6 +222,7 @@ export function climateView(d, st) {
   const pre = (d.preconditioning_schedule_data?.precondition_schedules) || [];
 
   return `<div class="grid">
+  ${weatherCard(d, st)}
   <section class="card span-6 live"><div class="card-head"><h2>${icon('fan')}Ilmastointi</h2>
     <button class="switch ${cl.is_climate_on ? 'on' : ''}" role="switch" aria-label="Ilmastointi" data-cmd="${cl.is_climate_on ? 'auto_conditioning_stop' : 'auto_conditioning_start'}" data-label="Ilmastointi"></button></div>
     <div class="temp">

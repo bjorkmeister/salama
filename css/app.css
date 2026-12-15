@@ -444,3 +444,14 @@ details.links summary { cursor: pointer; }
 .banner.span-12 { grid-column: 1 / -1; margin: 0; }
 .kv .v small { font-size: 11px; font-weight: 500; }
 @media (max-width: 899px) { .nav button span { font-size: 10px; } }
+
+/* --- sää ja lähtö --- */
+.wx { display: grid; grid-template-columns: 1fr; gap: 16px; align-items: center; }
+@media (min-width: 640px) { .wx { grid-template-columns: 1fr 1fr; } }
+.wx-now, .wx-depwx { display: flex; align-items: center; gap: 14px; }
+.wx-dep { display: flex; align-items: flex-end; gap: 18px; flex-wrap: wrap; }
+.wx-ic { width: 52px; height: 52px; color: var(--cool); flex: none; }
+.wx-ic.sm { width: 34px; height: 34px; }
+.wx-temp { font-size: 40px; font-weight: 700; letter-spacing: -.03em; line-height: 1; }
+.wx-temp.sm { font-size: 26px; }
+.banner .row { flex-wrap: wrap; justify-content: flex-end; }

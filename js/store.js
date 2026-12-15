@@ -28,6 +28,7 @@ export const DEFAULT_SETTINGS = {
   batteryKwh: 75,
   chargeKw: '',
   carColor: 'auto',
+  tireUnit: 'bar',
 };
 
 export const store = {

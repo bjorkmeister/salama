@@ -91,14 +91,6 @@ export function carSvg(d) {
 </svg>`;
 }
 
-function tires(v) {
-  const t = (k, style) => {
-    const p = v[k];
-    if (p == null) return '';
-    return `<span class="tire ${p < 2.5 ? 'low' : ''}" style="${style}">${fmtNum(p, 1)}</span>`;
-  };
-  return t('tpms_pressure_fl', 'left:-4%;top:21%') + t('tpms_pressure_fr', 'right:-4%;top:21%') + t('tpms_pressure_rl', 'left:-4%;top:75%') + t('tpms_pressure_rr', 'right:-4%;top:75%');
-}
 
 export function batteryRing(c) {
   const lvl = c.battery_level ?? 0, lim = c.charge_limit_soc ?? 80;

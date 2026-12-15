@@ -9,7 +9,7 @@ import { icon } from './icons.js';
 import { esc, attr, toast, confirmModal, jsonHtml, copyText, download, fmtNum } from './ui.js';
 import { btn, switchRow, seg, nearbyCard } from './views.js';
 import * as demo from './demo.js';
-import { PAINTS } from './car.js';
+import { PAINTS, TIRE_UNITS } from './car.js';
 
 const PEM_PATH = '.well-known/appspecific/com.tesla.3p.public-key.pem';
 
@@ -151,6 +151,7 @@ function carView(st) {
       <label class="field" style="flex:1;min-width:160px">Auton väri kuvassa<select class="input" name="carColor">
         <option value="auto">Automaattinen${cfg.exterior_color ? ` (${esc(cfg.exterior_color)})` : ''}</option>
         ${Object.entries(PAINTS).map(([k, [, n]]) => `<option value="${k}" ${store.settings.carColor === k ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>
+      <label class="field" style="width:130px">Rengaspaine<select class="input" name="tireUnit">${Object.entries(TIRE_UNITS).map(([k, [, , u]]) => `<option value="${k}" ${store.settings.tireUnit === k ? 'selected' : ''}>${u}</option>`).join('')}</select></label>
       <label class="field" style="width:130px">Akku (kWh)<input class="input" type="number" name="batteryKwh" min="30" max="130" value="${esc(store.settings.batteryKwh)}"></label>
       <button class="btn" type="submit" style="align-self:flex-end">Tallenna</button>
     </form>
@@ -326,7 +327,7 @@ export const moreActions = {
     ctx.render();
   },
   'form:car-look'(f, fd, ctx) {
-    store.patchSettings({ carColor: fd.get('carColor'), batteryKwh: +fd.get('batteryKwh') || 75 });
+    store.patchSettings({ carColor: fd.get('carColor'), tireUnit: fd.get('tireUnit') || 'bar', batteryKwh: +fd.get('batteryKwh') || 75 });
     toast('Tallennettu');
     ctx.renderView();
   },

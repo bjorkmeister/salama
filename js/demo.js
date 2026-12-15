@@ -32,7 +32,7 @@ const s = {
     vehicle_name: 'Salama', locked: true, sentry_mode: false, sentry_mode_available: true, valet_mode: false, odometer: 21482.6,
     car_version: '2026.38.4 a1b2c3d4e5f6', df: 0, dr: 0, pf: 0, pr: 0, ft: 0, rt: 0,
     fd_window: 0, fp_window: 0, rd_window: 0, rp_window: 0, is_user_present: false, remote_start_enabled: false, homelink_nearby: true,
-    tpms_pressure_fl: 2.9, tpms_pressure_fr: 2.9, tpms_pressure_rl: 2.8, tpms_pressure_rr: 2.6,
+    tpms_pressure_fl: 2.9, tpms_pressure_fr: 2.9, tpms_pressure_rl: 2.8, tpms_pressure_rr: 2.6, tpms_rcp_front_value: 2.9, tpms_rcp_rear_value: 2.9,
     media_info: { now_playing_title: 'Kesäyön valssi', now_playing_artist: 'Demo-orkesteri', now_playing_source: 'Spotify', audio_volume: 4.3, audio_volume_max: 10.333, media_playback_status: 'Playing' },
     software_update: { status: 'available', version: '2026.44.1', expected_duration_sec: 2700, download_perc: 100, install_perc: 1, scheduled_time_ms: 0 },
     speed_limit_mode: { active: false, current_limit_mph: 74.56, max_limit_mph: 120, min_limit_mph: 50, pin_code_set: false },

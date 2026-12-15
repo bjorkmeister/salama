@@ -121,13 +121,31 @@ export function carSvg(d) {
 </svg>`;
 }
 
+// Tesla ilmoittaa rengaspaineet bareina (1 bar = 100 kPa ≈ 14,5 psi).
+export const TIRE_UNITS = { bar: [1, 1, 'bar'], kpa: [100, 0, 'kPa'], psi: [14.5038, 0, 'psi'] };
+export function fmtPressure(bar) {
+  const [m, dgt, u] = TIRE_UNITS[store.settings.tireUnit] || TIRE_UNITS.bar;
+  return `${fmtNum(bar * m, dgt)} ${u}`;
+}
+const TIRE_POS = { fl: 'Etu vasen', fr: 'Etu oikea', rl: 'Taka vasen', rr: 'Taka oikea' };
+
+/** Matala paine: Teslan oma varoitus, tai yli 0,25 bar alle suosituksen (oletus 2,4 bar). */
+function tireLow(v, pos) {
+  if (v[`tpms_hard_warning_${pos}`] || v[`tpms_soft_warning_${pos}`]) return true;
+  const p = v[`tpms_pressure_${pos}`];
+  const rec = pos[0] === 'f' ? v.tpms_rcp_front_value : v.tpms_rcp_rear_value;
+  return p != null && p < (rec ? rec - 0.25 : 2.4);
+}
+
 function tires(v) {
-  const t = (k, style) => {
-    const p = v[k];
+  const t = (pos, style) => {
+    const p = v[`tpms_pressure_${pos}`];
     if (p == null) return '';
-    return `<span class="tire ${p < 2.5 ? 'low' : ''}" style="${style}">${fmtNum(p, 1)}</span>`;
+    const rec = pos[0] === 'f' ? v.tpms_rcp_front_value : v.tpms_rcp_rear_value;
+    const title = `Rengaspaine, ${TIRE_POS[pos].toLowerCase()}: ${fmtPressure(p)}${rec ? ` (suositus ${fmtPressure(rec)})` : ''}`;
+    return `<span class="tire ${tireLow(v, pos) ? 'low' : ''}" style="${style}" title="${esc(title)}" aria-label="${esc(title)}">${fmtPressure(p)}</span>`;
   };
-  return t('tpms_pressure_fl', 'left:-6%;top:21%') + t('tpms_pressure_fr', 'right:-6%;top:21%') + t('tpms_pressure_rl', 'left:-6%;top:75%') + t('tpms_pressure_rr', 'right:-6%;top:75%');
+  return t('fl', 'right:95%;top:21%') + t('fr', 'left:95%;top:21%') + t('rl', 'right:95%;top:75%') + t('rr', 'left:95%;top:75%');
 }
 
 /** Aktiiviset tilasymbolit autokuvan alle. */
@@ -143,7 +161,8 @@ export function statusChips(d) {
   else if (c.charging_state && c.charging_state !== 'Disconnected') add('plug', c.charging_state === 'Complete' ? 'Ladattu' : 'Kytketty', '');
   if ([v.fd_window, v.fp_window, v.rd_window, v.rp_window].some(open)) add('window', 'Ikkunat auki', 'warn');
   if ([v.df, v.dr, v.pf, v.pr, v.ft, v.rt].some(open)) add('car', 'Ovi tai luukku auki', 'warn');
-  if (['tpms_pressure_fl', 'tpms_pressure_fr', 'tpms_pressure_rl', 'tpms_pressure_rr'].some((k) => v[k] != null && v[k] < 2.5)) add('alert', 'Matala rengaspaine', 'warn');
+  const low = Object.keys(TIRE_POS).filter((pos) => tireLow(v, pos));
+  if (low.length) add('alert', `Matala rengaspaine: ${low.map((pos) => TIRE_POS[pos].toLowerCase()).join(', ')}`, 'warn');
   if (v.is_user_present) add('user', 'Joku autossa', '');
   if (v.valet_mode) add('key', 'Valet-tila', 'warn');
   if (v.speed_limit_mode?.active) add('speed', 'Nopeusrajoitin', '');

@@ -29,7 +29,8 @@ TOKEN=$(curl -fsS -X POST https://fleet-auth.prd.vn.cloud.tesla.com/oauth2/v3/to
   --data-urlencode "client_id=$CLIENT_ID" \
   --data-urlencode "client_secret=$CLIENT_SECRET" \
   --data-urlencode "scope=openid vehicle_device_data vehicle_cmds vehicle_charging_cmds" \
-  --data-urlencode "audience=$API" | python3 -c 'import sys,json; print(json.load(sys.stdin)["access_token"])')
+  --data-urlencode "audience=$API" | sed -n 's/.*"access_token" *: *"\([^"]*\)".*/\1/p')
+[ -n "$TOKEN" ] || { echo "Partner-tunnuksen haku epäonnistui (tarkista CLIENT_ID ja CLIENT_SECRET)" >&2; exit 1; }
 
 echo "3/3 Rekisteröidään $DOMAIN alueelle $REGION…"
 curl -fsS -X POST "$API/api/1/partner_accounts" \

@@ -1,7 +1,7 @@
 // Kipinä – CORS-välityspalvelin (Cloudflare Worker).
 //
-// Tarvitaan vain, jos Teslan rajapinnat eivät salli suoria selainkutsuja
-// GitHub Pages -sivultasi. Välittää pyynnöt muotoa
+// Tarvitaan, koska Teslan kirjautumispalvelin ei salli suoria selainkutsuja
+// GitHub Pages -sivulta (CORS). Välittää pyynnöt muotoa
 //   https://<worker>/<tesla-host>/<polku>
 // ainoastaan sallituille Teslan palvelimille ja vain sallituista origineista.
 //

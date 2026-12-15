@@ -103,7 +103,7 @@ function setupView() {
         ${[['eu', 'Eurooppa (EU)'], ['na', 'Pohjois-Amerikka ja muut'], ['cn', 'Kiina']].map(([v, l]) => `<option value="${v}" ${s.region === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
       <label class="field">Redirect URI<input class="input" name="redirectUri" value="${esc(s.redirectUri)}" placeholder="${esc(defaultRedirectUri())}"></label>
       <label class="field">Domain <span class="hint">Sivustosi verkkotunnus (julkinen avain + virtuaaliavain)</span><input class="input" name="domain" value="${esc(s.domain)}" placeholder="${esc(defaultDomain())}"></label>
-      <label class="field">CORS-välityspalvelin <span class="hint">Tarvitaan: Teslan kirjautuminen ei salli suoria selainkutsuja. Oma Cloudflare Worker (worker/cors-proxy.js), ks. README.</span><input class="input" name="proxyUrl" value="${esc(s.proxyUrl)}" placeholder="https://kipina-proxy.example.workers.dev"></label>
+      <label class="field">CORS-välityspalvelin <span class="hint">Tarvitaan: Teslan kirjautuminen ei salli suoria selainkutsuja. Oma Cloudflare Worker (worker/cors-proxy.js), ks. README.</span><input class="input" name="proxyUrl" value="${esc(s.proxyUrl)}" placeholder="https://salama-proxy.example.workers.dev"></label>
       <label class="field">Komentotapa<select class="input" name="commandMode">
         <option value="signed" ${s.commandMode === 'signed' ? 'selected' : ''}>Allekirjoitettu (suositus, kaikki uudet autot)</option>
         <option value="rest" ${s.commandMode === 'rest' ? 'selected' : ''}>REST (vanhat Model S/X ennen 2021)</option></select></label>
@@ -260,7 +260,7 @@ export const moreActions = {
   async 'key-copy'() { copyText(await publicKeyPem(store.keyJwk)); },
   async 'key-export'() {
     if (!(await confirmModal({ title: 'Viedäänkö yksityinen avain?', text: 'Yksityisellä avaimella voi ohjata autoasi. Säilytä tiedosto turvassa äläkä koskaan lisää sitä GitHub-repoon.', ok: 'Lataa', danger: true }))) return;
-    download('kipina-private-key.pem', await privateKeyPem(store.keyJwk), 'application/x-pem-file');
+    download('salama-private-key.pem', await privateKeyPem(store.keyJwk), 'application/x-pem-file');
   },
   'key-import'(el, ctx) {
     const input = document.getElementById('key-file');

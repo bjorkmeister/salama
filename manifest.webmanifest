@@ -1,6 +1,6 @@
 {
-  "name": "Kipinä – Tesla-ohjain",
-  "short_name": "Kipinä",
+  "name": "Salama – auton kojelauta",
+  "short_name": "Salama",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

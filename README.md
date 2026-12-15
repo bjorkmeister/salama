@@ -1,6 +1,6 @@
-# ⚡ Kipinä – oma Tesla-kojelauta ja kauko-ohjain
+# ⚡ Salama – oma Tesla-kojelauta ja kauko-ohjain
 
-Kipinä on selaimessa toimiva Tesla-sovellus, joka pyörii ilmaiseksi **GitHub Pagesissa**.
+Salama on selaimessa toimiva Tesla-sovellus, joka pyörii ilmaiseksi **GitHub Pagesissa**.
 Se käyttää Teslan virallista **Fleet API:a**, ja komennot allekirjoitetaan omalla avaimellasi
 Teslan **Vehicle Command Protocolilla**, kuten uudet autot vaativat. Omaa palvelinta tai
 tietokantaa ei tarvita, vain pieni ilmainen Cloudflare Worker välittämään kutsut.
@@ -123,7 +123,7 @@ npx wrangler deploy
 ```
 </details>
 
-> Jos päivität Kipinän uuteen versioon, liitä tarvittaessa myös uusin `worker/cors-proxy.js`
+> Jos päivität Salaman uuteen versioon, liitä tarvittaessa myös uusin `worker/cors-proxy.js`
 > Workeriin. Esimerkiksi pörssisähkön hintapalvelut lisättiin Workeriin myöhemmin.
 
 ### 4. Loput tehdään sovelluksessa: Lisää → Käyttöönotto
@@ -165,7 +165,7 @@ npx wrangler deploy
 
 * **Fleet API on maksullinen.** Tesla laskuttaa tietohauista, komennoista ja herätyksistä, mutta
   henkilökohtaisen käytön kuukausittainen ilmaiskiintiö yleensä riittää. Tarkista ajantasainen
-  hinnoittelu developer.tesla.comista. Kipinä säästää kutsuja: se päivittää vain, kun sivu on
+  hinnoittelu developer.tesla.comista. Salama säästää kutsuja: se päivittää vain, kun sivu on
   näkyvissä ja auto hereillä, eikä herätä autoa itsestään. Päivitysväli on säädettävissä.
 * **Tilastot kertyvät vain, kun sovellus on auki**, ja ne tallentuvat siihen selaimeen. Jatkuva
   tallennus (TeslaMaten tapaan) vaatisi Teslan Fleet Telemetry -suoratoiston ja oman palvelimen.
@@ -202,5 +202,5 @@ python3 -m http.server 8000     # avaa http://localhost:8000 → Kokeile demoa
 | `tests/` | Allekirjoitustesti Teslan virallista verifieriä vastaan |
 | `vendor/` | protobufjs (BSD-3) ja Leaflet (BSD-2) |
 
-Kipinä on itsenäinen harrasteprojekti, eikä se ole Tesla, Inc:n tekemä tai hyväksymä. Kartat:
+Salama on itsenäinen harrasteprojekti, eikä se ole Tesla, Inc:n tekemä tai hyväksymä. Kartat:
 © OpenStreetMap-tekijät.

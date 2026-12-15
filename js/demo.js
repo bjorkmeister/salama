@@ -7,7 +7,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let asleep = false;
 
 const s = {
-  id: 1, vin: VIN, display_name: 'Salama', state: 'online',
+  id: 1, vin: VIN, display_name: 'Ukko', state: 'online',
   charge_state: {
     battery_level: 72, usable_battery_level: 71, battery_range: 213.4, est_battery_range: 188.2, ideal_battery_range: 240,
     charge_limit_soc: 80, charge_limit_soc_min: 50, charge_limit_soc_max: 100, charge_limit_soc_std: 80,
@@ -29,7 +29,7 @@ const s = {
   gui_settings: { gui_distance_units: 'km/hr', gui_temperature_units: 'C', gui_charge_rate_units: 'kW', gui_24_hour_time: true },
   vehicle_config: { car_type: 'modely', trim_badging: '74d', exterior_color: 'MidnightSilver', rear_seat_heaters: 1, can_actuate_trunks: true, has_seat_cooling: false, sun_roof_installed: null, plg: true, wheel_type: 'Induction20' },
   vehicle_state: {
-    vehicle_name: 'Salama', locked: true, sentry_mode: false, sentry_mode_available: true, valet_mode: false, odometer: 21482.6,
+    vehicle_name: 'Ukko', locked: true, sentry_mode: false, sentry_mode_available: true, valet_mode: false, odometer: 21482.6,
     car_version: '2026.38.4 a1b2c3d4e5f6', df: 0, dr: 0, pf: 0, pr: 0, ft: 0, rt: 0,
     fd_window: 0, fp_window: 0, rd_window: 0, rp_window: 0, is_user_present: false, remote_start_enabled: false, homelink_nearby: true,
     tpms_pressure_fl: 2.9, tpms_pressure_fr: 2.9, tpms_pressure_rl: 2.8, tpms_pressure_rr: 2.6, tpms_rcp_front_value: 2.9, tpms_rcp_rear_value: 2.9,
@@ -130,6 +130,7 @@ export async function command(name, p = {}) {
     case 'set_vehicle_name': v.vehicle_name = p.vehicle_name; break;
     case 'schedule_software_update': v.software_update.status = 'scheduled'; v.software_update.scheduled_time_ms = Date.now() + (+p.offset_sec || 0) * 1000; break;
     case 'cancel_software_update': v.software_update.status = 'available'; v.software_update.scheduled_time_ms = 0; break;
+    case 'demo_doors': Object.assign(v, { df: p.open ? 1 : 0, pf: p.open ? 1 : 0, dr: p.open ? 1 : 0 }); break; // vain demon testaukseen
     default: break; // muut komennot onnistuvat ilman tilamuutosta
   }
   return { result: true, reason: '' };

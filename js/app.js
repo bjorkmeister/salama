@@ -1,4 +1,4 @@
-// Kipinä – Tesla-ohjain. Sovelluksen ydin: tila, päivitys, tapahtumat.
+// Salama – Tesla-ohjain. Sovelluksen ydin: tila, päivitys, tapahtumat.
 
 import { store } from './store.js';
 import { handleCallback, isLoggedIn, logout } from './api.js';
@@ -55,7 +55,7 @@ function renderTop() {
   if (!el) return;
   const name = state.data?.vehicle_state?.vehicle_name || state.data?.display_name || state.summary?.display_name || 'Teslasi';
   el.innerHTML = `
-    <div class="brand" title="Kipinä">${logo()}</div>
+    <div class="brand" title="Salama">${logo()}</div>
     <div class="car-title"><div class="name">${esc(name)}</div>
       <div class="sub">${statusChip()}${state.updatedAt ? `<span>${ago(state.updatedAt)}</span>` : ''}${state.error ? `<span style="color:var(--danger)">${esc(state.error)}</span>` : ''}</div></div>
     ${state.summary && state.summary.state !== 'online' ? `<button class="btn sm primary" data-act="wake">${icon('power')}Herätä</button>` : ''}
@@ -132,14 +132,14 @@ export function render() {
 function renderWelcome() {
   const setupOpen = state.tab === 'more';
   if (setupOpen) {
-    $app.innerHTML = `<header class="topbar" id="topbar"><div class="brand">${logo()}<span>Kipinä</span></div><span class="grow" style="flex:1"></span><button class="btn sm" data-act="welcome">Takaisin</button></header><main id="view"></main>`;
+    $app.innerHTML = `<header class="topbar" id="topbar"><div class="brand">${logo()}<span>Salama</span></div><span class="grow" style="flex:1"></span><button class="btn sm" data-act="welcome">Takaisin</button></header><main id="view"></main>`;
     state.sub = 'setup';
     document.getElementById('view').innerHTML = moreView(state, { setupOnly: true });
     return;
   }
   $app.innerHTML = `<div class="welcome">
     <div class="logo">${logo()}</div>
-    <h1>Kipinä</h1>
+    <h1>Salama</h1>
     <p>Oma Tesla-kojelauta ja kauko-ohjain selaimessa. Yhteys kulkee suoraan Teslan virallisen Fleet API:n kautta – tunnukset ja avaimet pysyvät vain tällä laitteella.</p>
     <p class="small muted" style="max-width:520px;margin:-8px auto 22px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--surface)">${icon('info')} Henkilökohtainen harrasteprojekti – <b>ei Tesla, Inc:n virallinen sovellus</b>. Tämä sivu ei koskaan kysy salasanaasi: kirjautuminen tapahtuu Teslan omalla sivulla <code>auth.tesla.com</code>.</p>
     <div class="row"><button class="btn primary" data-act="login">${icon('key')}Kirjaudu Tesla-tilillä</button><button class="btn" data-act="setup">${icon('settings')}Käyttöönotto</button><button class="btn" data-act="demo">${icon('play')}Kokeile demoa</button></div>

@@ -1,4 +1,4 @@
-// Kipinä – CORS-välityspalvelin (Cloudflare Worker).
+// Salama – CORS-välityspalvelin (Cloudflare Worker).
 //
 // Tarvitaan, koska Teslan kirjautumispalvelin ei salli suoria selainkutsuja
 // GitHub Pages -sivulta (CORS). Välittää pyynnöt muotoa

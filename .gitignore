@@ -2,3 +2,4 @@ node_modules/
 *.private.pem
 kipina-private-key.pem
 kipina.zip
+salama-private-key.pem

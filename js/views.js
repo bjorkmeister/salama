@@ -4,6 +4,7 @@ import { icon } from './icons.js';
 import { esc, attr, fmtNum, fmtKm, fmtTemp, hhmm, duration, daysText, DAY_NAMES, km, MI } from './ui.js';
 import { carHero } from './car.js';
 import { scenesCard, spotCard, weatherCard } from './features.js';
+import { autoCard } from './autocharge.js';
 
 // ---------- Rakennuspalikat ----------
 
@@ -331,6 +332,7 @@ export function chargeView(d, st) {
     </form>
   </section>
   ${spotCard(d, st)}
+  ${autoCard(d, st)}
   ${nearbyCard(st)}
   </div>`;
 }

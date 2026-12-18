@@ -1,210 +1,254 @@
-# ⚡ Salama – oma Tesla-kojelauta ja kauko-ohjain
+# ⚡ Salama – your own Tesla dashboard and remote control
 
-Salama on selaimessa toimiva Tesla-sovellus, joka pyörii ilmaiseksi **GitHub Pagesissa**.
-Se käyttää Teslan virallista **Fleet API:a**, ja komennot allekirjoitetaan omalla avaimellasi
-Teslan **Vehicle Command Protocolilla**, kuten uudet autot vaativat. Omaa palvelinta tai
-tietokantaa ei tarvita, vain pieni ilmainen Cloudflare Worker välittämään kutsut.
+Salama is a Tesla app that runs in the browser and is hosted for free on **GitHub Pages**.
+It uses Tesla's official **Fleet API**. Commands are signed with your own key using Tesla's
+**Vehicle Command Protocol**, which newer cars require. You don't need your own server or
+database, only a small free Cloudflare Worker that relays the requests.
 
-> Kokeile heti: avaa sivu ja valitse **Kokeile demoa**. Demo käyttää simuloitua autoa, eikä se
-> tarvitse Tesla-tiliä.
+> **Try it now:** open the page and choose **Try the demo**. The demo uses a
+> simulated car and does not need a Tesla account.
 
-## Ominaisuudet
+> **Language:** the app is available in **English** and **Finnish**. Switch with **Suomi / English**
+> on the start page or under **More → Car → Appearance and account**. New users get the language of
+> their browser. The setup steps below use the English button names.
 
-| Osio | Mitä voi tehdä |
+## Features
+
+| Section | What you can do |
 |---|---|
-| **Koti** | Auto ylhäältä päin omalla värillään (ovet, luukut, ikkunat, latauskaapeli, rengaspaineet, istuinlämmitys lasikaton läpi), tilasymbolit, akku ja toimintamatka, pikatoiminnot, media ja sijainti |
-| **Ilmasto** | Ilmastointi päälle ja pois, lämpötila, istuinlämmitys (myös takana), istuintuuletus, rattilämmitys, automaattinen istuin- ja rattilämmitys, max-sulatus, pidä päällä- / koira- / leiritila, bioase-suoja, ylikuumenemissuoja (tila ja lämpötila), esilämmitysaikataulut |
-| **Lataus** | Aloitus ja lopetus, latausluukku, latausraja, latausvirta, vakio- tai maksimilataus, ajastettu lähtö (esilämmitys ja yösähkö), latausaikataulut, lähimmät Superchargerit ja navigointi niille |
-| **Sää ja lähtö** | Sääennuste auton sijaintiin ja lähtöhetkelle, esilämmityssuositus pakkasen mukaan (kesto, max-sulatus, istuin- ja rattilämmitys), esilämmityksen ajastus autoon ja *Lämmitä nyt* yhdellä napautuksella (Open-Meteo) |
-| **Älylataus** | Hakee pörssisähkön tuntihinnat, laskee halvimman latausikkunan ennen lähtöaikaa ja tallentaa sen latausaikatauluksi suoraan autoon. **Hintavahti** tarkistaa hinnat muutaman kerran päivässä ja tallentaa halvat tunnit autoon latausaikatauluiksi oman ehtosi mukaan (halvimmat tunnit ennen lähtöä tai hintaraja) |
-| **Kartta** | Auton sijainti ja suunta, osoitteen tai karttapisteen lähetys auton navigaattoriin, lähin Supercharger, HomeLink |
-| **Turva** | Lukitus, etu- ja takaluukku, ikkunat, kattoluukku, Cybertruckin lavakate, vartiotila, vierastila, valet-tila, PIN ajamiseen, nopeusrajoitin, avaimeton ajo |
-| **Kohtaukset** | Useita komentoja yhdellä napautuksella: *Lähtövalmis*, *Pysäköinti*, *Pitkälle matkalle* ja *Koira autoon*. Ne toimivat myös pikalinkkeinä (`?scene=lahto`) kotinäytölle tai iPhonen Pikakomentoihin |
-| **Tilastot** | Ajetut km, kulutus (Wh/km), seisontakulutus, lataukset, toimintamatka 100 %:lla, akun varaus ja Supercharger-kulut. Historia tallentuu selaimeen ja on vietävissä CSV:nä |
-| **Lisää** | Käyttöönotto-ohjattu, auton nimeäminen ja väri, virransäästö, lisävarustevirta, Boombox, lapsilukko, käyttäjätietojen poisto, ohjelmistopäivitysten ajastus, **kaikki Fleet API -tietohaut** (huolto, hälytykset, kuljettajat, takuu, lataushistoria, varusteet…), **komentokonsoli** (kaikki noin 80 komentoa) ja **REST-konsoli** |
+| **Home** | Top-down view of the car in its own colour (doors, trunks, windows, charge cable, tyre pressures, seat heating through the glass roof), status icons, battery and range, quick actions, media and location |
+| **Climate** | Climate on and off, temperature, seat heating (rear too), seat ventilation, steering wheel heating, automatic seat and wheel heating, max defrost, Keep / Dog / Camp mode, Bioweapon Defense Mode, Cabin Overheat Protection (mode and temperature), preconditioning schedules |
+| **Charging** | Start and stop, charge port, charge limit, charging current, standard or max range, scheduled departure (preconditioning and off-peak charging), charge schedules, nearest Superchargers and navigation to them |
+| **Weather and departure** | Weather forecast at the car's location and for your departure time, preconditioning advice based on the temperature (duration, max defrost, seat and wheel heating), scheduling preconditioning in the car and *Warm now* with one tap (Open-Meteo) |
+| **Smart charging** | Fetches Finnish spot electricity prices by the hour, finds the cheapest charging window before your departure time and saves it to the car as a charge schedule |
+| **Price watch** | Turn it on and choose a condition: the cheapest hours before departure, or every hour below a price limit (c/kWh). When new spot prices are published, Salama saves the matching hours to the car as charge schedules. The car then charges on its own, even with the browser closed |
+| **Map** | Car location and heading, sending an address or map point to the car's navigation, nearest Supercharger, HomeLink |
+| **Security** | Lock, frunk and trunk, windows, sunroof, Cybertruck tonneau, Sentry Mode, Guest Mode, Valet Mode, PIN to Drive, Speed Limit Mode, keyless driving |
+| **Scenes** | Several commands with one tap: *Ready to go*, *Parking*, *Road trip* and *Dog in the car*. They also work as shortcut links (`?scene=lahto`) for your home screen or iPhone Shortcuts |
+| **Stats** | Distance driven, consumption (Wh/km), vampire drain, charging sessions, range at 100 %, battery level and Supercharger costs. History is stored in the browser and can be exported as CSV |
+| **More** | Setup wizard, car name and colour, power saving, accessory power, Boombox, child lock, erasing user data, software update scheduling, **every Fleet API data endpoint** (service, alerts, drivers, warranty, charging history, options…), a **command console** (about 80 commands) and a **REST console** |
 
-Lisäksi mukana ovat tumma ja vaalea teema, mobiilinäkymä (voi lisätä kotinäytölle), automaattinen
-herätys komentoa lähetettäessä, nukkuvan auton välimuistitiedot ja suomenkielinen käyttöliittymä.
+Also included: English and Finnish user interface, dark and light themes, a mobile layout (you can add it to your home screen),
+automatic wake-up when sending a command, and cached data while the car is asleep.
 
-## Miten se toimii
+## How it works
 
 ```
-Selain (GitHub Pages: <käyttäjä>.github.io/salama/)
-  │   komennot allekirjoitetaan selaimessa omalla avaimella (ECDH P-256 + HMAC-SHA256)
+Browser (GitHub Pages: <username>.github.io/salama/)
+  │   commands are signed in the browser with your own key (ECDH P-256 + HMAC-SHA256)
   ▼
-Oma Cloudflare Worker (CORS-välityspalvelin, ilmainen)
-  ├─► auth.tesla.com / fleet-auth…        kirjautuminen (OAuth 2.0 + PKCE)
-  ├─► fleet-api.prd.eu.vn.cloud.tesla.com  tiedot (REST) ja allekirjoitetut komennot (signed_command)
-  │                                        → auto tarkistaa allekirjoituksen virtuaaliavainta vasten
-  ├─► api.porssisahko.net / api.spot-hinta.fi   pörssisähkön hinnat (jos selain ei saa niitä suoraan)
-  └─► api.open-meteo.com                     sääennuste (jos selain ei saa sitä suoraan)
+Your Cloudflare Worker (CORS proxy, free)
+  ├─► auth.tesla.com / fleet-auth…           sign-in (OAuth 2.0 + PKCE)
+  ├─► fleet-api.prd.eu.vn.cloud.tesla.com    data (REST) and signed commands (signed_command)
+  │                                          → the car checks the signature against your virtual key
+  ├─► api.porssisahko.net / api.spot-hinta.fi   spot electricity prices (if the browser can't fetch them directly)
+  └─► api.open-meteo.com                      weather forecast (if the browser can't fetch it directly)
 
-<käyttäjä>.github.io/.well-known/appspecific/com.tesla.3p.public-key.pem  ← Tesla lukee julkisen avaimen
+<username>.github.io/.well-known/appspecific/com.tesla.3p.public-key.pem  ← Tesla reads your public key here
 ```
 
-* **Tunnukset, avain ja ajohistoria ovat vain omassa selaimessasi** (`localStorage`). Kutsut kulkevat
-  oman Workerisi kautta Teslalle. Lisäksi sovellus hakee sähkön hinnat ja OpenStreetMapin karttakuvat.
-* Teslan kirjautumispalvelin ei salli selaimen suoria kutsuja (CORS), joten Worker on pakollinen.
-  Worker välittää pyyntöjä vain Teslan ja hintapalveluiden palvelimille ja vain sinun sivultasi.
-* Komentojen allekirjoitus (`js/vcp.js`) noudattaa Teslan virallista SDK:ta
-  ([teslamotors/vehicle-command](https://github.com/teslamotors/vehicle-command)). Se on testattu
-  Teslan oman Go-verifierin kanssa: kaikki 77 allekirjoitettua komentoa, istunnon uudelleensynkronointi
-  sekä salatut vastaukset (`tests/run.sh`).
+* **Your tokens, key and driving history stay in your own browser** (`localStorage`). Requests go
+  to Tesla through your own Worker. The app also fetches electricity prices, weather and
+  OpenStreetMap map tiles.
+* Tesla's sign-in server does not allow requests straight from a browser (CORS), so the Worker is
+  required. It only relays requests to Tesla, the price services and the weather service, and only
+  from your own page.
+* Command signing (`js/vcp.js`) follows Tesla's official SDK
+  ([teslamotors/vehicle-command](https://github.com/teslamotors/vehicle-command)). It is tested
+  against Tesla's own Go verifier: all 77 signed commands, session resync and encrypted responses
+  (`tests/run.sh`).
 
-## Oma kopio ystävälle
+## Sharing Salama with a friend
 
-Jokainen tarvitsee oman kopion, oman sovelluksen Teslan kehittäjäportaalissa ja oman avaimen.
-Avaimia tai tunnuksia ei voi jakaa.
+Everyone needs **their own copy**: their own GitHub repo, their own app in Tesla's developer portal,
+their own Cloudflare Worker and their own key. Keys and sign-ins cannot be shared, and you should
+never give anyone your Client Secret or private key.
 
-1. Tee tästä reposta oma kopio GitHubissa: **Fork** (tai *Use this template*). Repon nimeksi käy
-   esimerkiksi `salama`.
-2. Seuraa alla olevaa käyttöönottoa ja korvaa `<käyttäjä>` omalla GitHub-tunnuksellasi.
+Send your friend the link to this repository and ask them to:
 
-## Käyttöönotto (noin 30 minuuttia)
+1. **Fork** it on GitHub. Keep the repo name `salama` if they want the address
+   `https://<username>.github.io/salama/`.
+2. Follow the setup below, replacing `<username>` with **their own** GitHub username everywhere.
 
-Tarvitset GitHub-tilin, Tesla-tilin (auton omistaja), ilmaisen Cloudflare-tilin ja puhelimen,
-jossa on Tesla-sovellus.
+Setup takes about 30 minutes. Your friend needs a GitHub account, a Tesla account (as the car's
+owner), a free Cloudflare account and a phone with the Tesla app.
 
-### 1. GitHub Pages (kaksi repoa)
+## Setup
 
-**a) Sovellus**: repo, esim. `salama` → `https://<käyttäjä>.github.io/salama/`
+### 1. GitHub Pages (two repos)
 
-* Avaa reposta **Settings → Pages → Deploy from a branch → `main` / `(root)` → Save**.
+**a) The app**: the forked repo, e.g. `salama` → `https://<username>.github.io/salama/`
 
-**b) Julkinen avain**: repo, jonka nimi on tarkalleen **`<käyttäjä>.github.io`**
+* In the repo, open **Settings → Pages → Deploy from a branch → `main` / `(root)` → Save**.
 
-Tesla hakee julkisen avaimen aina **verkkotunnuksen juuresta**:
-`https://<käyttäjä>.github.io/.well-known/appspecific/com.tesla.3p.public-key.pem`.
-Juureen voi julkaista vain repo, jonka nimi on `<käyttäjä>.github.io`. Muiden repojen sivut
-(esim. `/zen/` tai `/salama/`) toimivat silti normaalisti, vaikka tällainen repo on olemassa.
+**b) The public key**: a repo named exactly **`<username>.github.io`**
 
-* Luo repo `<käyttäjä>.github.io` (Public, tyhjä).
-* Ota siitäkin Pages käyttöön samalla tavalla.
-* Avaintiedosto lisätään tähän repoon vaiheessa 4. Lisää samalla tyhjä tiedosto `.nojekyll`. Ilman
-  sitä GitHub ei julkaise `.well-known`-kansiota.
+Tesla always fetches the public key from the **root of the domain**:
+`https://<username>.github.io/.well-known/appspecific/com.tesla.3p.public-key.pem`.
+Only a repo named `<username>.github.io` can publish to the root. Pages from other repos
+(e.g. `/salama/`) keep working normally when this repo exists.
 
-> Jos sovellus on suoraan `<käyttäjä>.github.io`-repossa, kaikki menee samaan repoon.
+* Create a repo named `<username>.github.io` (Public, empty).
+* Turn on Pages for it the same way.
+* You add the key file to this repo in step 4. At the same time, add an empty file named
+  `.nojekyll`. Without it, GitHub won't publish the `.well-known` folder.
 
-### 2. Sovellus Teslan kehittäjäportaalissa
+> If the app itself lives in the `<username>.github.io` repo, everything goes into that one repo.
 
-Luo sovellus osoitteessa [developer.tesla.com](https://developer.tesla.com):
+### 2. App in Tesla's developer portal
 
-* **Sovelluksen nimi**: esim. `Salama`
-* **Kuvaus** (enintään 150 merkkiä), esim.:
+Create an app at [developer.tesla.com](https://developer.tesla.com):
+
+* **Application name**: e.g. `Salama`
+* **Description** (max 150 characters), e.g.:
   `Personal web dashboard and remote control for my own Tesla. Shows vehicle status and sends signed commands via Fleet API.`
-* **Käyttötarkoitus**, esim.:
+* **Purpose of usage**, e.g.:
   `Non-commercial personal use only. I am the sole user and I only access my own vehicle. Tokens and keys are stored only in my own browser; no data is collected or shared.`
-* **OAuth grant types**: Authorization Code ja Client Credentials
-* **Allowed Origin**: `https://<käyttäjä>.github.io` (ilman kauttaviivaa lopussa)
-* **Redirect URI**: `https://<käyttäjä>.github.io/salama/` (täsmälleen sovelluksen osoite, kauttaviiva lopussa)
+* **OAuth grant types**: Authorization Code and Client Credentials
+* **Allowed Origin**: `https://<username>.github.io` (no trailing slash)
+* **Redirect URI**: `https://<username>.github.io/salama/` (exactly the app's address, with a trailing slash)
 * **Scopes**: Vehicle Information, Vehicle Location, Vehicle Commands, Vehicle Charging Management
-* **Laskutustiedot**: valinnainen (katso *Hyvä tietää*)
+* **Billing details**: optional (see *Good to know*)
 
-Kopioi **Client ID** ja **Client Secret** talteen. Älä lisää niitä repoon.
+Copy the **Client ID** and **Client Secret** somewhere safe. Don't add them to the repo.
 
-### 3. Cloudflare Worker (CORS-välityspalvelin)
+### 3. Cloudflare Worker (CORS proxy)
 
-Selaimessa, noin 5 minuuttia:
+In the browser, about 5 minutes:
 
-1. Kirjaudu [dash.cloudflare.com](https://dash.cloudflare.com). Ilmainen tili riittää.
-2. **Workers & Pages → Create → Start with Hello World**, anna nimeksi esim. `salama-proxy` → **Deploy**.
-3. **Edit code**: poista kaikki ja liitä tilalle tiedoston [`worker/cors-proxy.js`](worker/cors-proxy.js)
-   sisältö → **Deploy**.
+1. Sign in at [dash.cloudflare.com](https://dash.cloudflare.com). A free account is enough.
+2. **Workers & Pages → Create → Start with Hello World**, name it e.g. `salama-proxy` → **Deploy**.
+3. **Edit code**: delete everything and paste in the contents of
+   [`worker/cors-proxy.js`](worker/cors-proxy.js) → **Deploy**.
 4. **Settings → Variables and Secrets → Add**:
    * Key: `ALLOWED_ORIGINS`
-   * Value: `https://<käyttäjä>.github.io` (ilman kauttaviivaa ja ilman `/salama`-osaa)
+   * Value: `https://<username>.github.io` (no trailing slash and no `/salama`)
    * Type: Text → **Deploy**
-5. Kopioi Workerin osoite, joka on muotoa `https://salama-proxy.<tunnus>.workers.dev`.
+5. Copy the Worker's address. It looks like `https://salama-proxy.<account>.workers.dev`.
 
-<details><summary>Vaihtoehto komentoriviltä (wrangler)</summary>
+<details><summary>Alternative: from the command line (wrangler)</summary>
 
 ```bash
 cd worker
-# muokkaa wrangler.toml: ALLOWED_ORIGINS = "https://<käyttäjä>.github.io"
+# edit wrangler.toml: ALLOWED_ORIGINS = "https://<username>.github.io"
 npx wrangler deploy
 ```
 </details>
 
-> Jos päivität Salaman uuteen versioon, liitä tarvittaessa myös uusin `worker/cors-proxy.js`
-> Workeriin. Esimerkiksi pörssisähkön hintapalvelut ja sääpalvelu lisättiin Workeriin myöhemmin.
+> Optional: you can also store the Client Secret in the Worker as a secret named `CLIENT_SECRET`
+> (Type: Secret). The Worker then adds it to the sign-in token exchange itself.
 
-### 4. Loput tehdään sovelluksessa: Lisää → Käyttöönotto
+> When you update Salama to a newer version, paste the latest `worker/cors-proxy.js` into the
+> Worker too if it has changed. For example, the price and weather services were added later.
 
-1. **Asetukset**: syötä Client ID ja Client Secret, valitse alueeksi **Eurooppa**, liitä Workerin
-   osoite kenttään **CORS-välityspalvelin** → **Tallenna**. Redirect URI ja Domain täyttyvät
-   automaattisesti.
-2. **Luo avainpari** → **Lataa julkinen avain**. Lisää tiedosto `<käyttäjä>.github.io`-repoon
-   polkuun `.well-known/appspecific/com.tesla.3p.public-key.pem`. GitHubin selainkäyttöliittymässä:
-   *Add file → Create new file*, kirjoita koko polku nimeksi ja liitä sisältö.
-   Odota minuutti: sovellus näyttää **"julkaistu ja täsmää ✓"**.
-3. **Rekisteröi nyt**. Tämä tehdään kerran, ja Tesla liittää julkisen avaimen sovellukseesi.
-   Vaihtoehtoisesti voit ajaa omalla koneellasi skriptin:
+### 4. The rest happens in the app: More → Setup
+
+1. **Settings**: enter the Client ID and Client Secret, choose **Europe (EU)** as the
+   region, paste the Worker address into the **CORS proxy** field → **Save**. The Redirect URI and Domain fill in automatically.
+2. **Create key pair** → **Download public key**. Add the
+   file to the `<username>.github.io` repo at the path
+   `.well-known/appspecific/com.tesla.3p.public-key.pem`. In GitHub's web interface:
+   *Add file → Create new file*, type the full path as the name and paste in the contents.
+   Wait a minute: the app shows **"published and matches ✓"**.
+3. **Register now**. You do this once, and Tesla links the public key to your app.
+   Alternatively, run this script on your own computer:
    ```bash
-   CLIENT_ID=... CLIENT_SECRET=... DOMAIN=<käyttäjä>.github.io ./scripts/register-partner.sh
+   CLIENT_ID=... CLIENT_SECRET=... DOMAIN=<username>.github.io ./scripts/register-partner.sh
    ```
-4. **Kirjaudu Tesla-tilillä** ja hyväksy kaikki oikeudet.
-5. **Lisää virtuaaliavain autoon**: avaa `https://tesla.com/_ak/<käyttäjä>.github.io`
-   puhelimella, jossa on Tesla-sovellus, ja hyväksy avain avainkortilla autossa.
-6. **Testaa yhteys**. Kokeile sitten jotain vaaratonta, esimerkiksi **Vilkuta valoja**.
+4. **Sign in with Tesla** and accept all permissions.
+5. **Add the virtual key to the car**: open `https://tesla.com/_ak/<username>.github.io` on the
+   phone that has the Tesla app, and approve the key with your key card in the car.
+6. **Test connection**. Then try something harmless, such as flashing the lights.
 
-> **Vie yksityinen avain talteen** (Käyttöönotto → *Vie yksityinen avain*). Tarvitset sitä, kun
-> haluat käyttää sovellusta toisella laitteella (*Tuo avain* ja kirjautuminen). **Älä koskaan lisää
-> yksityistä avainta repoon.**
+> **Back up your private key** (Setup → **Export private key**).
+> You need it to use the app on another device (**Import key (.pem)**, then sign in).
+> **Never add the private key to any repo.**
 
-## Ongelmatilanteita
+## Using the price watch
 
-| Oire | Syy ja korjaus |
+The price watch is on the **Charging** tab. It uses Finnish spot
+prices.
+
+1. Turn on the switch and choose a condition:
+   * **Cheapest hours before departure**: Salama calculates how
+     many hours the car needs to reach its charge limit and picks the cheapest hours before the
+     time you set.
+   * **When the price is below the limit**: every hour at or below
+     your price limit in c/kWh.
+2. When new prices are available, Salama wakes the car once, removes the old price-watch schedules
+   and saves new one-time charge schedules named `Salama: hintavahti`. The car then starts and
+   stops charging by itself, even when the browser is closed, and stops at its own charge limit.
+
+Good to know:
+
+* The browser can't run in the background, so prices are only checked while Salama is open: when
+  you open it, and every few hours while it stays open. Tomorrow's prices come out at about
+  14:00 Finnish time, so **open Salama once in the afternoon or evening** to schedule the next
+  night.
+* Price fetches don't use the Tesla API. Salama contacts the car only when there are new prices,
+  usually once a day.
+* Schedules are tied to the car's location at the time they are saved, so save them while the car
+  is at home. Up to 6 schedules are saved at a time.
+* Turning the price watch off offers to remove its schedules from the car.
+
+## Troubleshooting
+
+| Symptom | Cause and fix |
 |---|---|
-| *"Selain esti pyynnön (todennäköisesti CORS)"* | CORS-välityspalvelinta ei ole asetettu, osoite on väärin tai Workerin `ALLOWED_ORIGINS` ei täsmää täsmälleen (`https://<käyttäjä>.github.io`) |
-| Julkaistu avain *"ei löydy"* | `<käyttäjä>.github.io`-reposta puuttuu Pages tai `.nojekyll`, tai tiedostopolku on väärin |
-| Julkaistu avain *"EI täsmää"* | Repossa on eri avain kuin selaimessa. Lataa julkinen avain uudelleen tai tuo oikea yksityinen avain |
-| *"Auto ei tunnista tätä avainta"* | Virtuaaliavainta ei ole lisätty autoon (vaihe 4.5), tai avain vaihdettiin sen jälkeen |
-| Kirjautuminen palaa virheeseen | Redirect URI ei täsmää kehittäjäportaalin arvoon (kauttaviiva lopussa) |
-| Chrome näyttää *"Dangerous site"* | Googlen automaattitarkistus voi pitää Tesla-kirjautumisesta kertovaa sivua kalastelusivuna. Sivu ei kysy salasanaa. Ilmoita virheestä osoitteessa [safebrowsing.google.com/safebrowsing/report_error](https://safebrowsing.google.com/safebrowsing/report_error/). Varoitus ei estä Teslaa lukemasta avainta |
-| Pörssisähkön hinnat tai sää eivät lataudu | Päivitä Workerin koodi uusimpaan `worker/cors-proxy.js`-versioon |
+| *"The browser blocked the request (probably CORS)"* | The CORS proxy isn't set, its address is wrong, or the Worker's `ALLOWED_ORIGINS` doesn't match exactly (`https://<username>.github.io`) |
+| Published key *"not found on this site yet"* | The `<username>.github.io` repo is missing Pages or `.nojekyll`, or the file path is wrong |
+| Published key *"does NOT match"* | The repo has a different key than the browser. Download the public key again or import the right private key |
+| *"The car doesn't recognise this key"* | The virtual key hasn't been added to the car (step 4.5), or the key was changed afterwards |
+| Sign-in returns an error | The Redirect URI doesn't match the value in the developer portal (check the trailing slash) |
+| Chrome shows *"Dangerous site"* | Google's automatic check may treat a page that talks about Tesla sign-in as phishing. The page never asks for your password. Report the mistake at [safebrowsing.google.com/safebrowsing/report_error](https://safebrowsing.google.com/safebrowsing/report_error/). The warning doesn't stop Tesla from reading the key |
+| Spot prices or weather don't load | Update the Worker code to the latest `worker/cors-proxy.js` |
 
-## Hyvä tietää
+## Good to know
 
-* **Fleet API on maksullinen.** Tesla laskuttaa tietohauista, komennoista ja herätyksistä, mutta
-  henkilökohtaisen käytön kuukausittainen ilmaiskiintiö yleensä riittää. Tarkista ajantasainen
-  hinnoittelu developer.tesla.comista. Salama säästää kutsuja: se päivittää vain, kun sivu on
-  näkyvissä ja auto hereillä, eikä herätä autoa itsestään. Päivitysväli on säädettävissä.
-* **Tilastot kertyvät vain, kun sovellus on auki**, ja ne tallentuvat siihen selaimeen. Jatkuva
-  tallennus (TeslaMaten tapaan) vaatisi Teslan Fleet Telemetry -suoratoiston ja oman palvelimen.
-* **Vanhat Model S/X (ennen 2021)** eivät tue allekirjoitettuja komentoja. Valitse silloin
-  asetuksista *Komentotapa → REST*.
-* Osa ominaisuuksista riippuu autosta: istuintuuletus, kattoluukku, lavakate, Boombox ja HomeLink.
+* **The Fleet API is paid.** Tesla charges for data requests, commands and wake-ups, but the
+  monthly free allowance for personal use is usually enough. Check current pricing at
+  developer.tesla.com. Salama saves calls: it only refreshes while the page is visible and the car
+  is awake, and it doesn't wake the car on its own, except for the price watch's once-a-day
+  scheduling. The refresh interval is adjustable.
+* **Statistics only build up while the app is open**, and they are stored in that browser.
+  Continuous logging (like TeslaMate) would need Tesla's Fleet Telemetry streaming and a server.
+* **Older Model S/X (before 2021)** don't support signed commands. In that case choose
+  **Command method → REST** in the settings.
+* Some features depend on the car: seat ventilation, sunroof, tonneau, Boombox and HomeLink.
+* Spot prices, smart charging and the price watch use Finnish electricity prices (c/kWh including
+  VAT; transfer fees and the retailer's margin are not included).
 
-## Kehitys
+## Development
 
-Rakennusvaihetta ei ole: pelkkää HTML:ää, CSS:ää ja ES-moduuleja.
+There is no build step: just HTML, CSS and ES modules.
 
 ```bash
-python3 -m http.server 8000     # avaa http://localhost:8000 → Kokeile demoa
-./tests/run.sh                  # allekirjoitustesti Teslan virallista verifieriä vastaan (go + node)
+python3 -m http.server 8000     # open http://localhost:8000 → Try the demo
+./tests/run.sh                  # signing test against Tesla's official verifier (go + node)
 ```
 
-| Tiedosto | Sisältö |
+| File | Contents |
 |---|---|
-| `js/vcp.js` | Vehicle Command Protocol: istunto, ECDH, HMAC-allekirjoitus, vastausten purku |
-| `js/commands.js` | Kaikki ajoneuvokomennot: REST-parametrit → protobuf |
-| `js/api.js` | Fleet API -asiakas, OAuth + PKCE, partner-rekisteröinti |
-| `js/keys.js` | Avainten luonti, tuonti ja vienti (WebCrypto, PEM) |
-| `js/vehicle.js` | Tietohaut, herätys, komentojen reititys (allekirjoitettu / REST) |
-| `js/car.js` | Auton piirros ja tilasymbolit |
-| `js/features.js` | Kohtaukset, älylataus ja tilastot |
-| `js/spot.js` | Pörssisähkön hinnat ja halvimman latausikkunan laskenta |
-| `js/autocharge.js` | Hintavahti: halpojen tuntien automaattinen ajastus autoon hintaehdon mukaan |
-| `js/weather.js` | Sääennuste ja esilämmityssuositus |
-| `js/history.js` | Paikallinen historia ja tilastolaskenta |
-| `js/charts.js` | Kaaviot |
-| `js/app.js`, `views.js`, `more.js`, `ui.js` | Käyttöliittymä |
-| `js/demo.js` | Simuloitu auto |
-| `proto/tesla.json` | Teslan protobuf-määrittelyt protobufjs-muodossa |
-| `worker/` | CORS-välityspalvelin (Cloudflare Worker) |
-| `scripts/register-partner.sh` | Partner-rekisteröinti komentoriviltä |
-| `tests/` | Allekirjoitustesti Teslan virallista verifieriä vastaan |
-| `vendor/` | protobufjs (BSD-3) ja Leaflet (BSD-2) |
+| `js/vcp.js` | Vehicle Command Protocol: session, ECDH, HMAC signing, decoding responses |
+| `js/commands.js` | All vehicle commands: REST parameters → protobuf |
+| `js/api.js` | Fleet API client, OAuth + PKCE, partner registration |
+| `js/keys.js` | Creating, importing and exporting keys (WebCrypto, PEM) |
+| `js/vehicle.js` | Data requests, wake-up, command routing (signed / REST) |
+| `js/car.js` | Car drawing and status icons |
+| `js/features.js` | Scenes, smart charging and statistics |
+| `js/spot.js` | Spot electricity prices and the cheapest charging window |
+| `js/autocharge.js` | Price watch: automatically scheduling cheap hours in the car |
+| `js/weather.js` | Weather forecast and preconditioning advice |
+| `js/history.js` | Local history and statistics |
+| `js/charts.js` | Charts |
+| `js/app.js`, `views.js`, `more.js`, `ui.js` | User interface (texts are written in Finnish in the code) |
+| `js/i18n.js`, `js/i18n-en.js` | Language selection and the English translations. When you add text to the interface, add its English version to `js/i18n-en.js` |
+| `js/demo.js` | Simulated car |
+| `proto/tesla.json` | Tesla's protobuf definitions in protobufjs format |
+| `worker/` | CORS proxy (Cloudflare Worker) |
+| `scripts/register-partner.sh` | Partner registration from the command line |
+| `tests/` | Signing test against Tesla's official verifier |
+| `vendor/` | protobufjs (BSD-3) and Leaflet (BSD-2) |
 
-Salama on itsenäinen harrasteprojekti, eikä se ole Tesla, Inc:n tekemä tai hyväksymä. Kartat:
-© OpenStreetMap-tekijät.
+Salama is an independent hobby project. It is not made or endorsed by Tesla, Inc. Maps:
+© OpenStreetMap contributors.

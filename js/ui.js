@@ -1,5 +1,6 @@
 // Käyttöliittymän apurit: muotoilu, toastit, vahvistusikkuna, JSON-näkymä.
 
+import { LOC } from './i18n.js';
 import { icon } from './icons.js';
 
 export const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -9,7 +10,7 @@ export const MI = 1.609344;
 export const km = (mi) => (mi == null ? null : mi * MI);
 export function fmtNum(v, d = 0) {
   if (v == null || Number.isNaN(+v)) return '–';
-  return (+v).toLocaleString('fi-FI', { minimumFractionDigits: d, maximumFractionDigits: d });
+  return (+v).toLocaleString(LOC(), { minimumFractionDigits: d, maximumFractionDigits: d });
 }
 export const fmtKm = (mi) => (mi == null ? '–' : fmtNum(km(mi)));
 export const fmtTemp = (c, d = 1) => (c == null ? '–' : `${fmtNum(c, d)}°`);
@@ -34,7 +35,7 @@ export function ago(ts) {
   if (s < 60) return `${s} s sitten`;
   if (s < 3600) return `${Math.round(s / 60)} min sitten`;
   if (s < 86400) return `${Math.round(s / 3600)} h sitten`;
-  return new Date(ts).toLocaleString('fi-FI', { dateStyle: 'short', timeStyle: 'short' });
+  return new Date(ts).toLocaleString(LOC(), { dateStyle: 'short', timeStyle: 'short' });
 }
 
 export const DAY_NAMES = [['Ma', 'Mon', 2], ['Ti', 'Tue', 4], ['Ke', 'Wed', 8], ['To', 'Thu', 16], ['Pe', 'Fri', 32], ['La', 'Sat', 64], ['Su', 'Sun', 1]];

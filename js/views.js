@@ -1,5 +1,6 @@
 // Datapohjaiset näkymät: Koti, Ilmasto, Lataus, Turva, Kartta-paneeli.
 
+import { LOC } from './i18n.js';
 import { icon } from './icons.js';
 import { esc, attr, fmtNum, fmtKm, fmtTemp, hhmm, duration, daysText, DAY_NAMES, km, MI } from './ui.js';
 import { carHero } from './car.js';
@@ -181,7 +182,7 @@ export function homeView(d, st) {
     ${ds.latitude != null ? `<div class="kv">
       <div class="wide"><div class="k">Koordinaatit</div><div class="v num small">${fmtNum(ds.latitude, 5)}, ${fmtNum(ds.longitude, 5)}</div></div>
       <div><div class="k">Suunta</div><div class="v num">${ds.heading ?? '–'}°</div></div>
-      <div><div class="k">Päivitetty</div><div class="v small">${ds.gps_as_of ? new Date(ds.gps_as_of * 1000).toLocaleTimeString('fi-FI', { hour: '2-digit', minute: '2-digit' }) : '–'}</div></div>
+      <div><div class="k">Päivitetty</div><div class="v small">${ds.gps_as_of ? new Date(ds.gps_as_of * 1000).toLocaleTimeString(LOC(), { hour: '2-digit', minute: '2-digit' }) : '–'}</div></div>
     </div>
     <div class="row" style="margin-top:12px">
       <a class="btn sm" href="https://www.openstreetmap.org/?mlat=${ds.latitude}&mlon=${ds.longitude}#map=17/${ds.latitude}/${ds.longitude}" target="_blank" rel="noopener">${icon('globe')}OpenStreetMap</a>
@@ -196,7 +197,7 @@ export function homeView(d, st) {
 function softwareCard(v) {
   const su = v.software_update || {};
   if (!su.status) return '';
-  const when = su.scheduled_time_ms ? new Date(su.scheduled_time_ms).toLocaleString('fi-FI', { dateStyle: 'short', timeStyle: 'short' }) : '';
+  const when = su.scheduled_time_ms ? new Date(su.scheduled_time_ms).toLocaleString(LOC(), { dateStyle: 'short', timeStyle: 'short' }) : '';
   const st = { available: 'Päivitys saatavilla', scheduled: `Ajastettu ${when}`, installing: `Asennetaan ${su.install_perc ?? 0} %`, downloading: `Ladataan ${su.download_perc ?? 0} %`, downloading_wifi_wait: 'Odottaa WiFi-yhteyttä' }[su.status] || su.status;
   return `<section class="card span-12 live"><div class="card-head"><h2>${icon('update')}Ohjelmistopäivitys ${esc(su.version || '')}</h2><span class="chip">${esc(st)}</span></div>
     <p class="muted small" style="margin:0 0 12px">Arvioitu kesto ${duration((su.expected_duration_sec || 0) / 60)}. Autoa ei voi käyttää asennuksen aikana.</p>

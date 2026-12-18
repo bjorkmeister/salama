@@ -14,6 +14,7 @@ import { record, loadHistory, historyCsv, clearHistory } from './history.js';
 import { getPrices } from './spot.js';
 import { autoCfg, patchAutoCfg, pushAutoLog, buildPlan, chargeNeed, pricesEnd, blockText, SCHED_NAME } from './autocharge.js';
 import { download, copyText } from './ui.js';
+import { initI18n, setLang, getLang } from './i18n.js';
 
 const TABS = [
   ['home', 'Koti', 'home'], ['climate', 'Ilmasto', 'fan'], ['charge', 'Lataus', 'bolt'],
@@ -142,6 +143,11 @@ export function render() {
   renderView();
 }
 
+function langSeg() {
+  const l = getLang();
+  return `<div class="seg" aria-label="Kieli / Language">${[['fi', 'Suomi'], ['en', 'English']].map(([v, n]) => `<button class="${v === l ? 'active' : ''}" data-act="lang" data-lang="${v}">${n}</button>`).join('')}</div>`;
+}
+
 function renderWelcome() {
   const setupOpen = state.tab === 'more';
   if (setupOpen) {
@@ -151,6 +157,7 @@ function renderWelcome() {
     return;
   }
   $app.innerHTML = `<div class="welcome">
+    <div class="row" style="justify-content:flex-end;margin-bottom:8px" data-noi18n>${langSeg()}</div>
     <div class="logo">${logo()}</div>
     <h1>Salama</h1>
     <p>Oma Tesla-kojelauta ja kauko-ohjain selaimessa. Yhteys kulkee suoraan Teslan virallisen Fleet API:n kautta – tunnukset ja avaimet pysyvät vain tällä laitteella.</p>
@@ -573,6 +580,7 @@ const ACTIONS = {
   'map-center': () => { const ds = state.data?.drive_state; if (map && ds?.latitude != null) map.setView([ds.latitude, ds.longitude], 16); },
   'toggle-day': (el) => el.classList.toggle('active'),
   theme: (el) => { store.theme = el.dataset.theme; applyTheme(); render(); },
+  lang: (el) => { setLang(el.dataset.lang); $app.innerHTML = ''; render(); },
   sub: (el) => { state.sub = el.dataset.sub; renderView(); },
   logout: async () => { if (await confirmModal({ title: 'Kirjaudutaanko ulos?', text: 'Tunnukset poistetaan tältä laitteelta. Komentoavain ja asetukset säilyvät.', ok: 'Kirjaudu ulos', danger: true })) { logout(); state.vin = null; state.data = null; state.summary = null; V.resetCommander(); render(); } },
   'pick-vehicle': (el) => { store.vin = el.dataset.vin; state.vin = el.dataset.vin; state.data = null; state.summary = state.vehicles?.find((v) => v.vin === el.dataset.vin); V.resetCommander(); refresh({ force: true }); },
@@ -690,6 +698,7 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => st
 
 async function boot() {
   applyTheme();
+  initI18n();
   const sp = new URLSearchParams(location.search).get('scene');
   if (sp) { pendingScene = sp; history.replaceState(null, '', location.pathname); }
   try {

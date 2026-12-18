@@ -67,10 +67,10 @@ export async function getPrices({ force = false } = {}) {
 }
 
 /** Seuraava kellonaika (minuutit keskiyöstä) nykyhetken jälkeen. */
-export function nextTime(minutes) {
-  const d = new Date();
+export function nextTime(minutes, now = Date.now()) {
+  const d = new Date(now);
   d.setHours(Math.floor(minutes / 60), minutes % 60, 0, 0);
-  if (d.getTime() <= Date.now() + 15 * 60000) d.setDate(d.getDate() + 1);
+  if (d.getTime() <= now + 15 * 60000) d.setDate(d.getDate() + 1);
   return d.getTime();
 }
 

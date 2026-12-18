@@ -16,7 +16,7 @@ tietokantaa ei tarvita, vain pieni ilmainen Cloudflare Worker välittämään ku
 | **Ilmasto** | Ilmastointi päälle ja pois, lämpötila, istuinlämmitys (myös takana), istuintuuletus, rattilämmitys, automaattinen istuin- ja rattilämmitys, max-sulatus, pidä päällä- / koira- / leiritila, bioase-suoja, ylikuumenemissuoja (tila ja lämpötila), esilämmitysaikataulut |
 | **Lataus** | Aloitus ja lopetus, latausluukku, latausraja, latausvirta, vakio- tai maksimilataus, ajastettu lähtö (esilämmitys ja yösähkö), latausaikataulut, lähimmät Superchargerit ja navigointi niille |
 | **Sää ja lähtö** | Sääennuste auton sijaintiin ja lähtöhetkelle, esilämmityssuositus pakkasen mukaan (kesto, max-sulatus, istuin- ja rattilämmitys), esilämmityksen ajastus autoon ja *Lämmitä nyt* yhdellä napautuksella (Open-Meteo) |
-| **Älylataus** | Hakee pörssisähkön tuntihinnat, laskee halvimman latausikkunan ennen lähtöaikaa ja tallentaa sen latausaikatauluksi suoraan autoon. **Hintavahti** seuraa hintaa ja aloittaa tai pysäyttää latauksen automaattisesti (halvimmat tunnit ennen lähtöä tai hintaraja), kun sovellus on auki |
+| **Älylataus** | Hakee pörssisähkön tuntihinnat, laskee halvimman latausikkunan ennen lähtöaikaa ja tallentaa sen latausaikatauluksi suoraan autoon. **Hintavahti** tarkistaa hinnat muutaman kerran päivässä ja tallentaa halvat tunnit autoon latausaikatauluiksi oman ehtosi mukaan (halvimmat tunnit ennen lähtöä tai hintaraja) |
 | **Kartta** | Auton sijainti ja suunta, osoitteen tai karttapisteen lähetys auton navigaattoriin, lähin Supercharger, HomeLink |
 | **Turva** | Lukitus, etu- ja takaluukku, ikkunat, kattoluukku, Cybertruckin lavakate, vartiotila, vierastila, valet-tila, PIN ajamiseen, nopeusrajoitin, avaimeton ajo |
 | **Kohtaukset** | Useita komentoja yhdellä napautuksella: *Lähtövalmis*, *Pysäköinti*, *Pitkälle matkalle* ja *Koira autoon*. Ne toimivat myös pikalinkkeinä (`?scene=lahto`) kotinäytölle tai iPhonen Pikakomentoihin |
@@ -194,7 +194,7 @@ python3 -m http.server 8000     # avaa http://localhost:8000 → Kokeile demoa
 | `js/car.js` | Auton piirros ja tilasymbolit |
 | `js/features.js` | Kohtaukset, älylataus ja tilastot |
 | `js/spot.js` | Pörssisähkön hinnat ja halvimman latausikkunan laskenta |
-| `js/autocharge.js` | Hintavahti: automaattinen latauksen aloitus ja pysäytys hinnan mukaan |
+| `js/autocharge.js` | Hintavahti: halpojen tuntien automaattinen ajastus autoon hintaehdon mukaan |
 | `js/weather.js` | Sääennuste ja esilämmityssuositus |
 | `js/history.js` | Paikallinen historia ja tilastolaskenta |
 | `js/charts.js` | Kaaviot |

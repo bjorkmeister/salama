@@ -1,6 +1,7 @@
-// Hintavahti: seuraa pörssisähkön hintaa ja käynnistää tai pysäyttää latauksen automaattisesti.
-// Päätös tehdään tunneittain: joko "lataa kun hinta on alle rajan" tai "lataa halvimpina tunteina
-// ennen lähtöä". Vahti toimii, kun sovellus on auki jollain laitteella (selain ei aja taustalla).
+// Hintavahti: kun käyttäjä on ottanut sen käyttöön, Salama tarkistaa pörssisähkön hinnat muutaman
+// kerran päivässä ja tallentaa halvat tunnit autoon kertaluonteisiksi latausaikatauluiksi.
+// Auto aloittaa ja lopettaa latauksen itse, joten selain saa olla kiinni. Teslan rajapintaa
+// kutsutaan vain silloin, kun uudet hinnat ovat tulleet ja suunnitelma tallennetaan autoon.
 
 import { icon } from './icons.js';
 import { esc, fmtNum, hhmm } from './ui.js';
@@ -11,8 +12,10 @@ import { chargePowerKw } from './features.js';
 const H = 3600000;
 const KEY = 'tdash.spotAuto';
 const LOG_KEY = 'tdash.spotAutoLog';
+export const SCHED_NAME = 'Salama: hintavahti';
+export const MAX_BLOCKS = 6;
 
-export const AUTO_DEFAULTS = { enabled: false, mode: 'cheapest', maxC: 5, dep: 420, stop: true, override: 0 };
+export const AUTO_DEFAULTS = { enabled: false, mode: 'cheapest', maxC: 5, dep: 420, planned: null };
 
 export function autoCfg() {
   try { return { ...AUTO_DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { return { ...AUTO_DEFAULTS }; }
@@ -29,6 +32,7 @@ export function pushAutoLog(msg, kind = 'ok') {
 }
 
 export const hourOf = (t = Date.now()) => Math.floor(t / H) * H;
+
 /** Tarvittava energia auton latausrajaan ja latausteho. */
 export function chargeNeed(c = {}) {
   const s = store.settings;
@@ -38,101 +42,115 @@ export function chargeNeed(c = {}) {
   return { kwh, kw };
 }
 
-export const isPlugged = (c) => !!c?.charging_state && c.charging_state !== 'Disconnected';
+/** Viimeisen tunnetun hintatunnin loppu: muuttuu, kun uudet hinnat julkaistaan. */
+export const pricesEnd = (hours) => (hours?.length ? hours[hours.length - 1].end : 0);
 
 /**
- * Laskee lataustunnit.
- * @param {Array<{start,end,c}>} hours tuntihinnat
- * @param {object} cfg vahdin asetukset
- * @param {{kwh:number, kw:number}} need tarvittava energia ja latausteho
- * @returns {{hours:number[], now:boolean, reason:string, needH:number, waiting:boolean}}
+ * Valitsee lataustunnit.
+ * @returns {{hours:number[], needH:number, waiting:boolean, reason:string}}
  */
 export function autoPlan(hours, cfg, { kwh, kw }, now = Date.now()) {
   const cur = hourOf(now);
-  const future = hours.filter((h) => h.start >= cur);
-  const nowH = future.find((h) => h.start === cur);
+  // Kuluva tunti mukaan vain, jos siitä on jäljellä yli puolet.
+  const first = now - cur < H / 2 ? cur : cur + H;
+  const future = hours.filter((h) => h.start >= first);
   if (cfg.mode === 'threshold') {
     const sel = future.filter((h) => h.c <= cfg.maxC).map((h) => h.start);
-    const on = !!nowH && nowH.c <= cfg.maxC;
-    return { hours: sel, now: on, needH: 0, waiting: false, reason: nowH ? `Hinta ${fmtNum(nowH.c, 2)} snt/kWh ${on ? '≤' : '>'} raja ${fmtNum(cfg.maxC, 2)}` : 'Tämän tunnin hinta puuttuu' };
+    return { hours: sel, needH: 0, waiting: false, reason: sel.length ? `Tunnit, joilla hinta on enintään ${fmtNum(cfg.maxC, 2)} snt/kWh` : `Ei yhtään tuntia alle ${fmtNum(cfg.maxC, 2)} snt/kWh` };
   }
-  // Halvimmat tunnit ennen lähtöä
   const deadline = nextTime(cfg.dep, now);
   const needH = kwh > 0 ? Math.max(1, Math.ceil(kwh / Math.max(1, kw * 0.9))) : 0;
-  if (!needH) return { hours: [], now: false, needH, waiting: false, reason: 'Akku on jo tavoitetasolla' };
+  if (!needH) return { hours: [], needH, waiting: false, reason: 'Akku on jo latausrajassa' };
+  const covered = pricesEnd(hours) >= deadline;
+  if (!covered && Math.ceil((deadline - first) / H) > needH) {
+    return { hours: [], needH, waiting: true, reason: 'Odotetaan huomisen hintoja (julkaistaan yleensä noin klo 14)' };
+  }
   const avail = future.filter((h) => h.start < deadline);
-  const covered = future.length && future[future.length - 1].end >= deadline;
-  const left = Math.ceil((deadline - cur) / H);
-  // Jos huomisen hinnat puuttuvat vielä, odotetaan niitä – paitsi jos aika alkaa loppua.
-  if (!covered && left > needH) {
-    return { hours: [], now: false, needH, waiting: true, reason: 'Odotetaan lähtöhetkeen asti ulottuvia hintoja (julkaistaan iltapäivällä)' };
-  }
   const sel = [...avail].sort((a, b) => a.c - b.c || a.start - b.start).slice(0, needH).map((h) => h.start).sort((a, b) => a - b);
-  const on = sel.includes(cur);
-  return { hours: sel, now: on, needH, waiting: false, reason: on ? 'Tämä tunti kuuluu halvimpiin' : `Halvimmat ${needH} h ennen lähtöä klo ${hhmm(cfg.dep).replace(':', '.')}` };
+  return { hours: sel, needH, waiting: false, reason: `Halvimmat ${needH} h ennen klo ${hhmm(cfg.dep).replace(':', '.')}` };
 }
 
-const fmtHour = (t) => {
-  const d = new Date(t);
-  const day = d.toDateString() === new Date().toDateString() ? '' : `${d.toLocaleDateString('fi-FI', { weekday: 'short' })} `;
-  return `${day}${String(d.getHours()).padStart(2, '0')}`;
-};
-
-/** Ryhmittelee peräkkäiset tunnit: "02–05, ti 13–14". */
-export function hoursText(list) {
-  if (!list.length) return '–';
+/** Yhdistää peräkkäiset tunnit latausjaksoiksi. */
+export function toBlocks(sel) {
   const out = [];
-  let a = list[0], b = list[0];
-  for (const t of [...list.slice(1), null]) {
-    if (t === b + H) { b = t; continue; }
-    out.push(`${fmtHour(a)}–${String(new Date(b + H).getHours()).padStart(2, '0')}`);
-    if (t != null) { a = t; b = t; }
+  for (const t of sel) {
+    const last = out[out.length - 1];
+    if (last && last.end === t) last.end = t + H;
+    else out.push({ start: t, end: t + H });
   }
-  return out.join(', ');
+  return out;
 }
+
+/**
+ * Rajoittaa jaksojen määrän ja laskee keskihinnat. Hintarajatilassa jätetään myöhäisimmät pois
+ * (ne ajastetaan seuraavalla kerralla); halvimpien tuntien tilassa yhdistetään lähimmät jaksot,
+ * jotta tarvittava latausaika säilyy.
+ */
+export function limitBlocks(blocks, hours, max = MAX_BLOCKS, merge = true) {
+  let b = blocks.map((x) => ({ ...x }));
+  if (!merge) b = b.slice(0, max);
+  while (b.length > max) {
+    let gi = 0;
+    for (let i = 1; i < b.length - 1; i++) if (b[i + 1].start - b[i].end < b[gi + 1].start - b[gi].end) gi = i;
+    b.splice(gi, 2, { start: b[gi].start, end: b[gi + 1].end });
+  }
+  return b.map((x) => {
+    const hs = hours.filter((h) => h.start >= x.start && h.start < x.end);
+    return { start: x.start, end: x.end, avg: hs.length ? hs.reduce((a, h) => a + h.c, 0) / hs.length : null };
+  });
+}
+
+/** Koko suunnitelma: jaksot, jotka tallennetaan autoon. */
+export function buildPlan(hours, cfg, need, now = Date.now()) {
+  const p = autoPlan(hours, cfg, need, now);
+  return { ...p, blocks: limitBlocks(toBlocks(p.hours), hours, MAX_BLOCKS, cfg.mode !== 'threshold'), pricesEnd: pricesEnd(hours) };
+}
+
+const day = (t) => {
+  const d = new Date(t), today = new Date();
+  if (d.toDateString() === today.toDateString()) return 'tänään';
+  today.setDate(today.getDate() + 1);
+  if (d.toDateString() === today.toDateString()) return 'huomenna';
+  return d.toLocaleDateString('fi-FI', { weekday: 'short', day: 'numeric', month: 'numeric' });
+};
+const hm = (t) => new Date(t).toLocaleTimeString('fi-FI', { hour: '2-digit', minute: '2-digit' });
+export const blockText = (b) => `${day(b.start)} klo ${hm(b.start)}–${hm(b.end)}`;
 
 /** Hintavahdin kortti lataussivulle. */
 export function autoCard(d, st) {
   const cfg = autoCfg();
   const c = d.charge_state || {};
-  const { kwh, kw } = chargeNeed(c);
+  const need = chargeNeed(c);
   const sp = st.spot;
-  const plan = sp?.hours ? autoPlan(sp.hours, cfg, { kwh, kw }) : null;
-  const cur = hourOf();
-  const paused = cfg.override === cur;
-  const nowC = sp?.hours?.find((h) => h.start === cur)?.c;
-  let status;
-  if (!cfg.enabled) status = '<span class="chip">Pois</span>';
-  else if (paused) status = '<span class="chip">Tauolla tämän tunnin</span>';
-  else if (!isPlugged(c)) status = '<span class="chip offline"><span class="dot"></span>Odottaa latausjohtoa</span>';
-  else if (plan?.now) status = '<span class="chip online"><span class="dot"></span>Lataa nyt</span>';
-  else status = '<span class="chip asleep"><span class="dot"></span>Odottaa halvempaa</span>';
-
-  const log = autoLog().slice(0, 5);
+  const plan = sp?.hours ? buildPlan(sp.hours, cfg, need) : null;
+  const saved = cfg.planned;
+  const savedNow = saved?.blocks?.filter((b) => b.end > Date.now()) || [];
+  const status = !cfg.enabled ? '<span class="chip">Pois</span>'
+    : savedNow.length ? `<span class="chip online"><span class="dot"></span>${savedNow.length} ${savedNow.length === 1 ? 'latausjakso' : 'latausjaksoa'} autossa</span>`
+      : '<span class="chip asleep"><span class="dot"></span>Odottaa hintoja</span>';
   const mode = cfg.mode;
-  return `<section class="card span-12 live"><div class="card-head"><h2>${icon('bolt')}Hintavahti – automaattinen lataus</h2>${status}</div>
-    <div class="switch-row"><div><div class="t">Lataa automaattisesti halvalla sähköllä</div>
-      <div class="d">Salama aloittaa latauksen halvoilla tunneilla${cfg.stop ? ' ja pysäyttää sen kalliilla' : ''}. Auton oma latausraja (${c.charge_limit_soc ?? '–'} %) lopettaa latauksen.</div></div>
+  const log = autoLog().slice(0, 5);
+  const list = (blocks) => blocks.map((b) => `<div class="item">${icon('bolt')}<div class="grow"><div class="t">${esc(blockText(b))}</div></div><span class="num small">${b.avg != null ? `${fmtNum(b.avg, 2)} snt/kWh` : ''}</span></div>`).join('');
+
+  return `<section class="card span-12 live"><div class="card-head"><h2>${icon('calendar')}Hintavahti – automaattinen ajastus</h2>${status}</div>
+    <div class="switch-row"><div><div class="t">Ajasta lataus automaattisesti halvoille tunneille</div>
+      <div class="d">Kun uudet pörssihinnat julkaistaan, Salama tallentaa halvat tunnit autoon latausaikatauluina. Auto lataa itse, vaikka selain olisi kiinni, ja lopettaa latausrajaan (${c.charge_limit_soc ?? '–'} %).</div></div>
       <button class="switch ${cfg.enabled ? 'on' : ''}" role="switch" aria-checked="${cfg.enabled}" aria-label="Hintavahti" data-act="auto-toggle"></button></div>
     <form class="row" data-form="auto" style="margin:6px 0 12px">
-      <label class="field">Tapa<select class="input" name="mode" data-autosubmit style="width:auto">
+      <label class="field">Ehto<select class="input" name="mode" style="width:auto">
         <option value="cheapest" ${mode === 'cheapest' ? 'selected' : ''}>Halvimmat tunnit ennen lähtöä</option>
-        <option value="threshold" ${mode === 'threshold' ? 'selected' : ''}>Aina kun hinta alle rajan</option></select></label>
+        <option value="threshold" ${mode === 'threshold' ? 'selected' : ''}>Kun hinta on alle rajan</option></select></label>
       ${mode === 'threshold'
         ? `<label class="field">Hintaraja snt/kWh<input class="input" type="number" name="maxC" step="0.1" value="${cfg.maxC}" style="width:110px"></label>`
         : `<label class="field">Valmis klo<input class="input" type="time" name="dep" value="${hhmm(cfg.dep)}" style="width:120px"></label>`}
-      <label class="row small" style="align-self:flex-end;padding-bottom:10px"><input type="checkbox" name="stop" ${cfg.stop ? 'checked' : ''}> Pysäytä kalliilla tunnilla</label>
-      <button class="btn" type="submit" style="align-self:flex-end">Tallenna</button>
+      <button class="btn" type="submit" style="align-self:flex-end">Tallenna ehto</button>
     </form>
     ${!plan ? `<p class="muted small">${sp?.error ? esc(sp.error) : 'Haetaan hintoja…'}</p>` : `
-      <div class="kv">
-        <div><div class="k">Tämä tunti</div><div class="v">${plan.now ? 'Ladataan' : 'Ei ladata'}</div></div>
-        <div><div class="k">Hinta nyt</div><div class="v num">${nowC != null ? fmtNum(nowC, 2) : '–'} <small class="muted">snt/kWh</small></div></div>
-        ${mode === 'threshold' ? '' : `<div><div class="k">Tarvitaan</div><div class="v num">${fmtNum(kwh, 1)} kWh · ${plan.needH} h</div></div>`}
-      </div>
-      <p class="small" style="margin:12px 0 0"><b>Lataustunnit:</b> ${plan.waiting ? 'odottaa huomisen hintoja' : esc(hoursText(plan.hours.filter((t) => t < Date.now() + 36 * 3600000)))}</p>
-      <p class="muted small" style="margin:4px 0 0">${esc(plan.reason)}.</p>`}
+      <div class="row" style="justify-content:space-between;align-items:center;margin-top:4px"><b class="small">Suunnitelma nykyisillä hinnoilla</b>${cfg.enabled ? `<button class="btn sm" data-act="auto-now">${icon('refresh')}Tallenna autoon nyt</button>` : ''}</div>
+      <p class="muted small" style="margin:4px 0 8px">${esc(plan.reason)}${mode === 'cheapest' && plan.needH ? ` · tarvitaan ${fmtNum(need.kwh, 1)} kWh` : ''}.</p>
+      ${plan.blocks.length ? `<div class="list">${list(plan.blocks)}</div>` : ''}
+      ${cfg.enabled && saved ? `<p class="small" style="margin:12px 0 0">${savedNow.length ? `<b>Autossa nyt:</b> ${esc(savedNow.map(blockText).join(', '))}` : 'Autossa ei ole tulevia hintavahdin latausjaksoja.'} <span class="muted">(päivitetty ${new Date(saved.at).toLocaleString('fi-FI', { weekday: 'short', hour: '2-digit', minute: '2-digit' })})</span></p>` : ''}`}
     ${log.length ? `<div class="list" style="margin-top:12px">${log.map((l) => `<div class="item">${icon(l.kind === 'err' ? 'alert' : 'check')}<div class="grow small">${esc(l.msg)}</div><span class="muted tiny">${new Date(l.t).toLocaleString('fi-FI', { weekday: 'short', hour: '2-digit', minute: '2-digit' })}</span></div>`).join('')}</div>` : ''}
-    <p class="muted tiny" style="margin:10px 0 0">Vahti tarkistaa tilanteen minuutin välein ja toimii, kun Salama on auki jollain laitteella (esim. kotona tabletilla). Jos aloitat tai lopetat latauksen itse, vahti pitää tauon tämän tunnin loppuun. Kun selain on kiinni, käytä yllä olevaa <b>Ajasta lataus</b> -toimintoa: se tallentuu autoon.</p>
+    <p class="muted tiny" style="margin:10px 0 0">Hinnat tarkistetaan, kun Salama avataan, ja muutaman tunnin välein sen ollessa auki. Hintojen haku ei käytä Teslan rajapintaa. Autoon otetaan yhteyttä vain, kun uudet hinnat ovat tulleet (yleensä kerran päivässä): hintavahdin vanhat aikataulut poistetaan ja uudet tallennetaan. Huomisen hinnat julkaistaan noin klo 14, joten riittää, että avaat Salaman kerran iltapäivällä tai illalla. Aikataulut sidotaan auton nykyiseen sijaintiin, ja niitä on enintään ${MAX_BLOCKS} kerrallaan.</p>
   </section>`;
 }

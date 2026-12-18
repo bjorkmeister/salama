@@ -12,7 +12,7 @@ import { statsView, SCENES, departMinutes } from './features.js';
 import { getWeather, demoWeather, warmSteps, nextDeparture, hourAt } from './weather.js';
 import { record, loadHistory, historyCsv, clearHistory } from './history.js';
 import { getPrices } from './spot.js';
-import { autoCfg, patchAutoCfg, pushAutoLog, autoPlan, chargeNeed, hourOf, isPlugged } from './autocharge.js';
+import { autoCfg, patchAutoCfg, pushAutoLog, buildPlan, chargeNeed, pricesEnd, blockText, SCHED_NAME } from './autocharge.js';
 import { download, copyText } from './ui.js';
 
 const TABS = [
@@ -246,7 +246,7 @@ export async function refresh({ force = false } = {}) {
     render();
     schedule();
     if (pendingScene && state.data) { const s = pendingScene; pendingScene = null; runScene(s); }
-    if (!autoBusy && autoCfg().enabled) setTimeout(autoTick, 0);
+    if (!autoBusy && autoCfg().enabled) setTimeout(() => autoTick(), 0);
   }
 }
 
@@ -267,48 +267,74 @@ async function ensureAwake() {
 }
 
 // ---------------- Hintavahti ----------------
+// Hinnat haetaan muutaman tunnin välein (ei Teslan rajapintaa). Autoon ollaan yhteydessä vain,
+// kun uusi hintajakso on tullut ja suunnitelma tallennetaan latausaikatauluiksi.
 
 let autoBusy = false;
-const autoTried = new Set(); // "tunti:toiminto" – yksi yritys tunnissa kullekin toiminnolle
+let autoPricesAt = 0;
 
-async function autoTick() {
+async function autoPrices() {
+  const sp = state.spot;
+  const age = Date.now() - (sp?.at || 0);
+  const tomorrow = new Date(); tomorrow.setHours(24, 0, 0, 0);
+  const hasTomorrow = pricesEnd(sp?.hours) > tomorrow.getTime();
+  const afternoon = new Date().getHours() >= 14;
+  // Uudet hinnat: kuuden tunnin välein, ja iltapäivällä tunnin välein kunnes huomisen hinnat ovat tulleet.
+  if (sp?.hours && age < 6 * 3600000 && (hasTomorrow || !afternoon || Date.now() - autoPricesAt < 3600000)) return sp;
+  autoPricesAt = Date.now();
+  try { state.spot = store.demo ? demo.demoPrices() : await getPrices({ force: true }); } catch (e) { state.spot = sp?.hours ? sp : { error: e.message }; }
+  return state.spot;
+}
+
+async function removeAutoSchedules() {
+  const old = (state.data?.charge_schedule_data?.charge_schedules || []).filter((x) => x.name === SCHED_NAME);
+  for (const x of old) await V.command(state.vin, 'remove_charge_schedule', { id: x.id });
+  return old.length;
+}
+
+async function autoTick({ force = false } = {}) {
   const cfg = autoCfg();
   if (!cfg.enabled || autoBusy || (!isLoggedIn() && !store.demo) || !state.vin) return;
-  const cur = hourOf();
-  if (cfg.override === cur) return;
   autoBusy = true;
   let changed = false;
   try {
-    let sp = state.spot;
-    if (!sp?.hours || Date.now() - sp.at > 30 * 60000 || !sp.hours.some((h) => h.start === cur)) {
-      changed = true;
-      try { sp = state.spot = store.demo ? demo.demoPrices() : await getPrices(); } catch (e) { state.spot = { error: e.message }; return; }
-    }
-    // Hereillä olevasta autosta halutaan tuore tieto ennen päätöstä.
-    if (state.summary?.state === 'online' && Date.now() - state.updatedAt > 3 * 60000) await refresh();
-    const c = state.data?.charge_state;
-    if (!c || !isPlugged(c)) return;
-    if (state.summary?.state !== 'online' && Date.now() - state.updatedAt > 24 * 3600000) return; // liian vanha tieto herätykseen
-    const plan = autoPlan(sp.hours, cfg, chargeNeed(c));
-    const charging = c.charging_state === 'Charging';
-    const full = (c.battery_level ?? 0) >= (c.charge_limit_soc ?? 100);
-    const price = sp.hours.find((h) => h.start === cur);
-    const pr = price ? ` (${fmtNum(price.c, 2)} snt/kWh)` : '';
-    let act = null;
-    if (plan.now && !charging && !full) act = 'charge_start';
-    else if (!plan.now && charging && cfg.stop) act = 'charge_stop';
-    if (!act || autoTried.has(`${cur}:${act}`)) return;
-    autoTried.add(`${cur}:${act}`);
+    const before = state.spot;
+    const sp = await autoPrices();
+    changed = sp !== before;
+    if (!sp?.hours || !state.data) return;
+    if (!force && cfg.planned?.pricesEnd === pricesEnd(sp.hours)) return; // tämä hintajakso on jo tallennettu
+    const plan = buildPlan(sp.hours, cfg, chargeNeed(state.data.charge_state));
+    if (plan.waiting) return;
+    const ll = latlon();
+    if (ll.lat == null) { pushAutoLog('Auton sijainti puuttuu, aikatauluja ei voitu tallentaa', 'err'); return; }
     changed = true;
-    const label = act === 'charge_start' ? `Hintavahti aloitti latauksen${pr}` : `Hintavahti pysäytti latauksen${pr}`;
-    const ok = await runCmd(act, {}, { label });
-    pushAutoLog(ok ? label : `${label.replace('aloitti', 'ei saanut aloitettua').replace('pysäytti', 'ei saanut pysäytettyä')}`, ok ? 'ok' : 'err');
+    try {
+      await ensureAwake();
+      const removed = await removeAutoSchedules();
+      const base = Math.floor(Date.now() / 1000);
+      for (const [i, b] of plan.blocks.entries()) {
+        const s = new Date(b.start), e = new Date(b.end);
+        await V.command(state.vin, 'add_charge_schedule', {
+          id: base + i, name: SCHED_NAME, days_of_week: DAY_EN[s.getDay()], one_time: true, enabled: true,
+          start_enabled: true, start_time: s.getHours() * 60 + s.getMinutes(),
+          end_enabled: true, end_time: e.getHours() * 60 + e.getMinutes(), ...ll,
+        });
+      }
+      patchAutoCfg({ planned: { pricesEnd: plan.pricesEnd, blocks: plan.blocks, at: Date.now() } });
+      const msg = plan.blocks.length ? `Lataus ajastettu: ${plan.blocks.map(blockText).join(', ')}` : `Ei ajastettavaa: ${plan.reason.toLowerCase()}${removed ? ' (vanhat poistettu)' : ''}`;
+      pushAutoLog(msg);
+      toast(`Hintavahti: ${msg}`, 'ok', 6000);
+      setTimeout(() => refresh(), store.demo ? 300 : 2500);
+    } catch (e) {
+      pushAutoLog(`Ajastus epäonnistui: ${e.message}`, 'err');
+      toast(`Hintavahti: ${e.message}`, 'err', 6000);
+    }
   } finally {
     autoBusy = false;
     if (changed && state.tab === 'charge') renderView();
   }
 }
-setInterval(autoTick, 60000);
+setInterval(() => autoTick(), 30 * 60000); // hakee vain hinnat, ellei uusia ole tullut
 
 // ---------------- Komennot ----------------
 
@@ -394,14 +420,26 @@ const ACTIONS = {
   scene: (el) => runScene(el.dataset.scene, el),
   'copy-text': (el) => copyText(el.dataset.text),
   'spot-load': () => loadSpot(true),
-  async 'auto-toggle'() {
+  async 'auto-toggle'(el) {
     const cfg = autoCfg();
-    if (!cfg.enabled && !(await confirmModal({ title: 'Otetaanko hintavahti käyttöön?', text: 'Salama aloittaa ja pysäyttää latauksen pörssisähkön hinnan mukaan aina, kun sovellus on auki tällä laitteella. Auto herätetään tarvittaessa.', ok: 'Ota käyttöön' }))) return;
-    patchAutoCfg({ enabled: !cfg.enabled, override: 0 });
-    pushAutoLog(cfg.enabled ? 'Hintavahti pois käytöstä' : 'Hintavahti otettu käyttöön', 'info');
+    if (!cfg.enabled) {
+      if (!(await confirmModal({ title: 'Otetaanko hintavahti käyttöön?', text: 'Kun uudet pörssihinnat tulevat, Salama tallentaa halvat tunnit autoon latausaikatauluina (yleensä kerran päivässä). Auto herätetään tallennusta varten.', ok: 'Ota käyttöön' }))) return;
+      patchAutoCfg({ enabled: true, planned: null });
+      pushAutoLog('Hintavahti otettu käyttöön', 'info');
+      renderView();
+      return autoTick({ force: true });
+    }
+    patchAutoCfg({ enabled: false, planned: null });
+    pushAutoLog('Hintavahti pois käytöstä', 'info');
     renderView();
-    if (!cfg.enabled) autoTick();
+    const has = (state.data?.charge_schedule_data?.charge_schedules || []).some((x) => x.name === SCHED_NAME);
+    if (has && await confirmModal({ title: 'Poistetaanko hintavahdin aikataulut autosta?', ok: 'Poista' })) {
+      busy(el, true);
+      try { await ensureAwake(); const n = await removeAutoSchedules(); toast(`${n} aikataulua poistettu`); setTimeout(() => refresh(), store.demo ? 300 : 2500); } catch (e) { toast(e.message, 'err', 6000); } finally { busy(el, false); }
+    }
   },
+  'auto-now': () => autoTick({ force: true }),
+
   async 'spot-schedule'(el) {
     const s = new Date(+el.dataset.start), e = new Date(+el.dataset.end);
     const sm = s.getHours() * 60 + s.getMinutes(), em = e.getHours() * 60 + e.getMinutes();
@@ -559,10 +597,6 @@ document.addEventListener('click', async (e) => {
   if (cmdEl) {
     e.preventDefault();
     const params = cmdEl.dataset.params ? JSON.parse(cmdEl.dataset.params) : {};
-    if (/^charge_(start|stop)$/.test(cmdEl.dataset.cmd) && autoCfg().enabled) {
-      patchAutoCfg({ override: hourOf() });
-      toast('Hintavahti pitää tauon tämän tunnin loppuun', 'info');
-    }
     return runCmd(cmdEl.dataset.cmd, params, { el: cmdEl, label: cmdEl.dataset.label, confirm: cmdEl.dataset.confirm, danger: !!cmdEl.dataset.danger });
   }
   const actEl = e.target.closest('[data-act]');
@@ -584,6 +618,7 @@ document.addEventListener('input', (e) => {
   if (out) document.getElementById(out[0]).textContent = out[1];
 });
 document.addEventListener('change', async (e) => {
+  if (e.target.name === 'mode' && e.target.closest('form[data-form="auto"]')) { patchAutoCfg({ mode: e.target.value }); renderView(); return; }
   const auto = e.target.closest('[data-autosubmit]');
   if (auto) { auto.form?.requestSubmit(); return; }
   const s = e.target.closest('[data-slider]');
@@ -610,12 +645,12 @@ const FORMS = {
     renderView();
   },
   auto: (f, fd) => {
-    const p = { mode: fd.get('mode') === 'threshold' ? 'threshold' : 'cheapest', stop: !!fd.get('stop') };
+    const p = { mode: fd.get('mode') === 'threshold' ? 'threshold' : 'cheapest' };
     if (fd.has('maxC')) p.maxC = +String(fd.get('maxC')).replace(',', '.') || 0;
     if (fd.has('dep')) p.dep = parseHhmm(fd.get('dep'));
     patchAutoCfg(p);
     renderView();
-    autoTick();
+    if (autoCfg().enabled) autoTick({ force: true });
   },
   'add-precondition': (f, fd) => {
     const d = days(f, 'pre');

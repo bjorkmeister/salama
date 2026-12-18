@@ -5,8 +5,9 @@ It uses Tesla's official **Fleet API**. Commands are signed with your own key us
 **Vehicle Command Protocol**, which newer cars require. You don't need your own server or
 database, only a small free Cloudflare Worker that relays the requests.
 
-> **Try it now:** open the page and choose **Try the demo**. The demo uses a
-> simulated car and does not need a Tesla account.
+> **Try it now:** [open the demo](https://bjorkmeister.github.io/salama/?demo&lang=en). It runs in
+> your browser with a simulated car, so you don't need a Tesla account and nothing is sent to Tesla.
+> You can also open the [app itself](https://bjorkmeister.github.io/salama/) and choose **Try the demo**.
 
 > **Language:** the app is available in **English** and **Finnish**. Switch with **Suomi / English**
 > on the start page or under **More → Car → Appearance and account**. New users get the language of

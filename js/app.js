@@ -699,8 +699,13 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => st
 async function boot() {
   applyTheme();
   initI18n();
-  const sp = new URLSearchParams(location.search).get('scene');
-  if (sp) { pendingScene = sp; history.replaceState(null, '', location.pathname); }
+  const q = new URLSearchParams(location.search);
+  const sp = q.get('scene');
+  if (sp) pendingScene = sp;
+  // Pikalinkit: ?demo avaa demon suoraan (jos ei ole kirjauduttu), ?lang=en|fi vaihtaa kielen.
+  if (q.get('lang') === 'en' || q.get('lang') === 'fi') setLang(q.get('lang'));
+  if (q.has('demo') && !isLoggedIn()) { store.demo = true; state.tab = 'home'; store.tab = 'home'; }
+  if (sp || q.has('demo') || q.has('lang')) history.replaceState(null, '', location.pathname);
   try {
     if (await handleCallback()) { toast('Kirjautuminen onnistui'); store.demo = false; state.tab = 'home'; }
   } catch (e) {

@@ -62,6 +62,7 @@ function renderTop() {
     <div class="car-title"><div class="name">${esc(name)}</div>
       <div class="sub">${statusChip()}${state.updatedAt ? `<span>${ago(state.updatedAt)}</span>` : ''}${state.error ? `<span style="color:var(--danger)">${esc(state.error)}</span>` : ''}</div></div>
     ${state.summary && state.summary.state !== 'online' ? `<button class="btn sm primary" data-act="wake">${icon('power')}Herätä</button>` : ''}
+    ${langButton()}
     <button class="icon-btn ${state.loading ? 'spin' : ''}" data-act="refresh" aria-label="Päivitä">${icon('refresh')}</button>`;
 }
 
@@ -141,6 +142,12 @@ export function render() {
   }
   renderTop();
   renderView();
+}
+
+/** Yläpalkin kielinappi: näyttää kielen, johon vaihdetaan. */
+function langButton() {
+  const to = getLang() === 'en' ? 'fi' : 'en';
+  return `<button class="icon-btn lang-btn" data-act="lang" data-lang="${to}" data-noi18n aria-label="${to === 'en' ? 'Switch to English' : 'Vaihda suomeksi'}" title="${to === 'en' ? 'Switch to English' : 'Vaihda suomeksi'}">${to.toUpperCase()}</button>`;
 }
 
 function langSeg() {

@@ -1,5 +1,6 @@
 // Lisää-välilehti (käyttöönotto, auto, tiedot, konsoli) ja karttapaneeli.
 
+import { LOC, getLang } from './i18n.js';
 import { store, defaultRedirectUri, defaultDomain } from './store.js';
 import { isLoggedIn, registerPartner, SCOPES, get, post } from './api.js';
 import { generateKeyPair, publicKeyPem, privateKeyPem, importPrivatePem } from './keys.js';
@@ -83,7 +84,7 @@ function setupView() {
     ${step(3, !!s.registeredAt, 'Rekisteröi sovellus Teslan alueelle (kerran)', `
       <p>Tesla tarkistaa julkisen avaimesi ja liittää sen sovellukseen. Vaatii Client Secretin asetuksissa.
       Vaihtoehtoisesti aja repossa <code>scripts/register-partner.sh</code>.</p>
-      <div class="row">${btn('Rekisteröi nyt', { cls: 'sm primary', ic: 'globe', a: 'register' })}${s.registeredAt ? `<span class="muted small">Rekisteröity ${new Date(s.registeredAt).toLocaleDateString('fi-FI')}</span>` : ''}</div>
+      <div class="row">${btn('Rekisteröi nyt', { cls: 'sm primary', ic: 'globe', a: 'register' })}${s.registeredAt ? `<span class="muted small">Rekisteröity ${new Date(s.registeredAt).toLocaleDateString(LOC())}</span>` : ''}</div>
       <div id="register-out"></div>`)}
     ${step(4, isLoggedIn(), 'Kirjaudu Tesla-tililläsi', `
       <p>Hyväksy pyydetyt oikeudet. Tunnukset tallennetaan vain tähän selaimeen ja uusitaan automaattisesti.</p>
@@ -173,6 +174,7 @@ function carView(st) {
   </section>
   <section class="card span-12"><div class="card-head"><h2>${icon('sun')}Ulkoasu ja tili</h2></div>
     <div class="row">${seg([['auto', 'Automaattinen'], ['dark', 'Tumma'], ['light', 'Vaalea']], store.theme, (t) => `data-act="theme" data-theme="${t}"`)}
+    <span data-noi18n>${seg([['fi', 'Suomi'], ['en', 'English']], getLang(), (v) => `data-act="lang" data-lang="${v}"`)}</span>
     <span style="flex:1"></span>${isLoggedIn() ? btn('Kirjaudu ulos', { cls: 'danger', ic: 'logout', a: 'logout' }) : ''}</div>
   </section>
   </div>`;

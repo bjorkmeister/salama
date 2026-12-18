@@ -3,6 +3,7 @@
 // Auto aloittaa ja lopettaa latauksen itse, joten selain saa olla kiinni. Teslan rajapintaa
 // kutsutaan vain silloin, kun uudet hinnat ovat tulleet ja suunnitelma tallennetaan autoon.
 
+import { LOC } from './i18n.js';
 import { icon } from './icons.js';
 import { esc, fmtNum, hhmm } from './ui.js';
 import { nextTime } from './spot.js';
@@ -111,9 +112,9 @@ const day = (t) => {
   if (d.toDateString() === today.toDateString()) return 'tänään';
   today.setDate(today.getDate() + 1);
   if (d.toDateString() === today.toDateString()) return 'huomenna';
-  return d.toLocaleDateString('fi-FI', { weekday: 'short', day: 'numeric', month: 'numeric' });
+  return d.toLocaleDateString(LOC(), { weekday: 'short', day: 'numeric', month: 'numeric' });
 };
-const hm = (t) => new Date(t).toLocaleTimeString('fi-FI', { hour: '2-digit', minute: '2-digit' });
+const hm = (t) => new Date(t).toLocaleTimeString(LOC(), { hour: '2-digit', minute: '2-digit' });
 export const blockText = (b) => `${day(b.start)} klo ${hm(b.start)}–${hm(b.end)}`;
 
 /** Hintavahdin kortti lataussivulle. */
@@ -149,8 +150,8 @@ export function autoCard(d, st) {
       <div class="row" style="justify-content:space-between;align-items:center;margin-top:4px"><b class="small">Suunnitelma nykyisillä hinnoilla</b>${cfg.enabled ? `<button class="btn sm" data-act="auto-now">${icon('refresh')}Tallenna autoon nyt</button>` : ''}</div>
       <p class="muted small" style="margin:4px 0 8px">${esc(plan.reason)}${mode === 'cheapest' && plan.needH ? ` · tarvitaan ${fmtNum(need.kwh, 1)} kWh` : ''}.</p>
       ${plan.blocks.length ? `<div class="list">${list(plan.blocks)}</div>` : ''}
-      ${cfg.enabled && saved ? `<p class="small" style="margin:12px 0 0">${savedNow.length ? `<b>Autossa nyt:</b> ${esc(savedNow.map(blockText).join(', '))}` : 'Autossa ei ole tulevia hintavahdin latausjaksoja.'} <span class="muted">(päivitetty ${new Date(saved.at).toLocaleString('fi-FI', { weekday: 'short', hour: '2-digit', minute: '2-digit' })})</span></p>` : ''}`}
-    ${log.length ? `<div class="list" style="margin-top:12px">${log.map((l) => `<div class="item">${icon(l.kind === 'err' ? 'alert' : 'check')}<div class="grow small">${esc(l.msg)}</div><span class="muted tiny">${new Date(l.t).toLocaleString('fi-FI', { weekday: 'short', hour: '2-digit', minute: '2-digit' })}</span></div>`).join('')}</div>` : ''}
+      ${cfg.enabled && saved ? `<p class="small" style="margin:12px 0 0">${savedNow.length ? `<b>Autossa nyt:</b> ${esc(savedNow.map(blockText).join(', '))}` : 'Autossa ei ole tulevia hintavahdin latausjaksoja.'} <span class="muted">(päivitetty ${new Date(saved.at).toLocaleString(LOC(), { weekday: 'short', hour: '2-digit', minute: '2-digit' })})</span></p>` : ''}`}
+    ${log.length ? `<div class="list" style="margin-top:12px">${log.map((l) => `<div class="item">${icon(l.kind === 'err' ? 'alert' : 'check')}<div class="grow small">${esc(l.msg)}</div><span class="muted tiny">${new Date(l.t).toLocaleString(LOC(), { weekday: 'short', hour: '2-digit', minute: '2-digit' })}</span></div>`).join('')}</div>` : ''}
     <p class="muted tiny" style="margin:10px 0 0">Hinnat tarkistetaan, kun Salama avataan, ja muutaman tunnin välein sen ollessa auki. Hintojen haku ei käytä Teslan rajapintaa. Autoon otetaan yhteyttä vain, kun uudet hinnat ovat tulleet (yleensä kerran päivässä): hintavahdin vanhat aikataulut poistetaan ja uudet tallennetaan. Huomisen hinnat julkaistaan noin klo 14, joten riittää, että avaat Salaman kerran iltapäivällä tai illalla. Aikataulut sidotaan auton nykyiseen sijaintiin, ja niitä on enintään ${MAX_BLOCKS} kerrallaan.</p>
   </section>`;
 }

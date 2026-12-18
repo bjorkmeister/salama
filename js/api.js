@@ -1,5 +1,6 @@
 // Fleet API -asiakas (REST) + valtuutus (OAuth 2.0 + PKCE).
 
+import { LOC } from './i18n.js';
 import { store, defaultRedirectUri } from './store.js';
 import { randomBytes, toB64Url, enc } from './bytes.js';
 import { sha256 } from './keys.js';
@@ -63,7 +64,7 @@ export async function startLogin() {
     code_challenge: challenge,
     code_challenge_method: 'S256',
     prompt_missing_scopes: 'true',
-    locale: 'fi-FI',
+    locale: LOC(),
   });
   location.assign(`${AUTH_URL[s.region] || AUTH_URL.eu}?${q}`);
 }

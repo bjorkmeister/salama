@@ -1,6 +1,7 @@
 // Kevyet kaaviot (HTML + SVG) hover-tooltipeillä. Yksi akseli, ohuet merkit,
 // kierrätetty harmaa ruudukko. Värit: --c1 (sininen) ja --c2 (vihreä).
 
+import { LOC } from './i18n.js';
 import { esc, fmtNum } from './ui.js';
 
 function niceMax(v) {
@@ -41,7 +42,7 @@ export function barChart(data, { height = 170, unit = '', digits = 0, legend = '
  * Viivakaavio aikasarjalle (x = aikaleima ms).
  * @param {Array<{t:number, v:number}>} pts
  */
-export function lineChart(pts, { height = 170, unit = '', min = null, max = null, fmtT = (t) => new Date(t).toLocaleString('fi-FI'), ariaLabel = '' } = {}) {
+export function lineChart(pts, { height = 170, unit = '', min = null, max = null, fmtT = (t) => new Date(t).toLocaleString(LOC()), ariaLabel = '' } = {}) {
   if (pts.length < 2) return '<p class="muted small">Tarvitaan vähintään kaksi mittausta. Data kertyy, kun käytät sovellusta.</p>';
   const t0 = pts[0].t, t1 = pts[pts.length - 1].t;
   const lo = min ?? Math.min(...pts.map((p) => p.v)), hi = max ?? niceMax(Math.max(...pts.map((p) => p.v)));
@@ -60,7 +61,7 @@ export function lineChart(pts, { height = 170, unit = '', min = null, max = null
       <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><path d="${d}" fill="none" stroke="var(--c2)" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>
       <div class="crosshair hidden"><i></i><b></b></div>
     </div>
-    <div class="ticks abs">${days.filter((_, i) => i % step === 0).map((t) => `<span style="left:${(X(t) / W) * 100}%">${new Date(t).toLocaleDateString('fi-FI', { day: 'numeric', month: 'numeric' })}</span>`).join('')}</div>
+    <div class="ticks abs">${days.filter((_, i) => i % step === 0).map((t) => `<span style="left:${(X(t) / W) * 100}%">${new Date(t).toLocaleDateString(LOC(), { day: 'numeric', month: 'numeric' })}</span>`).join('')}</div>
   </div>`;
 }
 
@@ -101,7 +102,7 @@ document.addEventListener('pointermove', (e) => {
     const grids = [...plot.querySelectorAll('.gridline span')].map((s) => parseFloat(s.textContent.replace(',', '.')));
     const gLo = Math.min(...grids), gHi = Math.max(...grids);
     ch.querySelector('b').style.bottom = `${((best[1] - gLo) / (gHi - gLo || 1)) * 100}%`;
-    showTip(`<b>${fmtNum(best[1])}${esc(line.dataset.unit)}</b><br>${new Date(best[0]).toLocaleString('fi-FI', { weekday: 'short', day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' })}`, r.left + x, r.top + 10);
+    showTip(`<b>${fmtNum(best[1])}${esc(line.dataset.unit)}</b><br>${new Date(best[0]).toLocaleString(LOC(), { weekday: 'short', day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' })}`, r.left + x, r.top + 10);
     return;
   }
   hideTip();

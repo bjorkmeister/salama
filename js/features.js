@@ -1,5 +1,6 @@
 // Uudet ominaisuudet: kohtaukset, pörssisähköllä ajastettu lataus, tilastot.
 
+import { LOC } from './i18n.js';
 import { icon } from './icons.js';
 import { esc, attr, fmtNum, hhmm, duration, MI } from './ui.js';
 import { barChart, lineChart } from './charts.js';
@@ -83,7 +84,7 @@ export function weatherCard(d, st) {
     return {
       v: x.temp, hi: x.t === depHour, now: x.t === curHour,
       tick: dt.getHours() % 3 === 0 ? String(dt.getHours()).padStart(2, '0') : '',
-      tip: `${dt.toLocaleDateString('fi-FI', { weekday: 'short' })} klo ${String(dt.getHours()).padStart(2, '0')}\n${fmtNum(x.temp, 0)} °C, ${describe(x.code).text.toLowerCase()}${x.feels != null ? `\ntuntuu kuin ${fmtNum(x.feels, 0)} °C` : ''}`,
+      tip: `${dt.toLocaleDateString(LOC(), { weekday: 'short' })} klo ${String(dt.getHours()).padStart(2, '0')}\n${fmtNum(x.temp, 0)} °C, ${describe(x.code).text.toLowerCase()}${x.feels != null ? `\ntuntuu kuin ${fmtNum(x.feels, 0)} °C` : ''}`,
     };
   });
   const verb = a?.hot ? 'Viilennä nyt' : 'Lämmitä nyt';
@@ -136,11 +137,11 @@ export function spotCard(d, st) {
       return {
         v: h.c, hi: win && h.start >= win.start && h.start < win.end, now: h.start === curHour,
         tick: dt.getHours() % 3 === 0 ? String(dt.getHours()).padStart(2, '0') : '',
-        tip: `${dt.toLocaleDateString('fi-FI', { weekday: 'short' })} klo ${String(dt.getHours()).padStart(2, '0')}–${String((dt.getHours() + 1) % 24).padStart(2, '0')}\n${fmtNum(h.c, 2)} snt/kWh`,
+        tip: `${dt.toLocaleDateString(LOC(), { weekday: 'short' })} klo ${String(dt.getHours()).padStart(2, '0')}–${String((dt.getHours() + 1) % 24).padStart(2, '0')}\n${fmtNum(h.c, 2)} snt/kWh`,
       };
     });
     const saving = win && win.nowAvg != null ? ((win.nowAvg - win.avg) / 100) * (kwh / 0.9) : 0;
-    const fmtH = (t) => new Date(t).toLocaleTimeString('fi-FI', { hour: '2-digit', minute: '2-digit' });
+    const fmtH = (t) => new Date(t).toLocaleTimeString(LOC(), { hour: '2-digit', minute: '2-digit' });
     const day = (t) => (new Date(t).toDateString() === new Date().toDateString() ? 'tänään' : 'huomenna');
     body = `
       <div class="kv" style="margin-bottom:12px">
@@ -175,7 +176,7 @@ export function statsView(d, st) {
   const degr = s.full100 && s.full100Max ? (1 - s.full100 / s.full100Max) * 100 : null;
   const perDay = s.perDay.map((p) => {
     const dt = new Date(p.t);
-    return { v: p.km, tick: dt.getDate() + '.', tip: `${dt.toLocaleDateString('fi-FI', { weekday: 'short', day: 'numeric', month: 'numeric' })}\n${fmtNum(p.km)} km${p.has ? '' : ' (ei mittauksia)'}` };
+    return { v: p.km, tick: dt.getDate() + '.', tip: `${dt.toLocaleDateString(LOC(), { weekday: 'short', day: 'numeric', month: 'numeric' })}\n${fmtNum(p.km)} km${p.has ? '' : ' (ei mittauksia)'}` };
   });
   const sc = st.scHistory;
   return `<div class="grid">
@@ -193,12 +194,12 @@ export function statsView(d, st) {
   <section class="card span-6"><div class="card-head"><h2>${icon('battery')}Akun varaus</h2><span class="muted small">7 pv</span></div>
     ${lineChart(s.soc, { unit: ' %', min: 0, max: 100, height: 170, ariaLabel: 'Akun varaustaso ajan funktiona' })}</section>
   <section class="card span-6"><div class="card-head"><h2>${icon('bolt')}Lataukset</h2></div>
-    <div class="list">${s.sessions.length ? s.sessions.map((x) => `<div class="item">${icon('bolt')}<div class="grow"><div class="t">${new Date(x.start).toLocaleString('fi-FI', { weekday: 'short', day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' })}${x.ongoing ? ' · käynnissä' : ''}</div>
+    <div class="list">${s.sessions.length ? s.sessions.map((x) => `<div class="item">${icon('bolt')}<div class="grow"><div class="t">${new Date(x.start).toLocaleString(LOC(), { weekday: 'short', day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' })}${x.ongoing ? ' · käynnissä' : ''}</div>
       <div class="muted small">${x.soc0 ?? '–'} → ${x.soc1 ?? '–'} % · ${fmtNum(x.kwh, 1)} kWh${x.maxKw ? ` · max ${fmtNum(x.maxKw)} kW` : ''}</div></div></div>`).join('') : '<p class="muted small">Ei vielä havaittuja latauksia.</p>'}</div></section>
   <section class="card span-6"><div class="card-head"><h2>${icon('plug')}Supercharger-historia</h2><button class="btn sm" data-act="sc-history">${icon('refresh')}${sc ? 'Päivitä' : 'Hae'}</button></div>
     ${scHistoryHtml(sc)}</section>
   <section class="card span-12"><div class="card-head"><h2>${icon('download')}Data</h2></div>
-    <p class="muted small" style="margin:0 0 10px">${s.count} mittausta${s.first ? ` · ${new Date(s.first).toLocaleDateString('fi-FI')} alkaen` : ''}. Data on vain tässä selaimessa. Kattavampi, jatkuva tallennus vaatisi Teslan Fleet Telemetry -suoratoiston ja oman palvelimen.</p>
+    <p class="muted small" style="margin:0 0 10px">${s.count} mittausta${s.first ? ` · ${new Date(s.first).toLocaleDateString(LOC())} alkaen` : ''}. Data on vain tässä selaimessa. Kattavampi, jatkuva tallennus vaatisi Teslan Fleet Telemetry -suoratoiston ja oman palvelimen.</p>
     <div class="row">${store.demo ? '<span class="muted small">Demotilassa näytetään keksitty historia.</span>' : `<button class="btn sm" data-act="hist-export">${icon('download')}Vie CSV</button><button class="btn sm danger" data-act="hist-clear">${icon('trash')}Tyhjennä</button>`}</div>
   </section>
   </div>`;
@@ -224,5 +225,5 @@ function scHistoryHtml(sc) {
   const total = rows.reduce((a, r) => a + r.cost, 0), totalKwh = rows.reduce((a, r) => a + r.kwh, 0);
   return `<div class="kv" style="margin-bottom:12px"><div><div class="k">Yhteensä</div><div class="v num">${fmtNum(total, 2)} ${esc(rows[0].cur)}</div></div><div><div class="k">Energia</div><div class="v num">${fmtNum(totalKwh)} kWh</div></div><div><div class="k">Keskihinta</div><div class="v num">${totalKwh ? fmtNum(total / totalKwh, 2) : '–'} /kWh</div></div></div>
     ${barChart(ms.map((m) => ({ v: m.cost, tick: m.k.slice(5) + '/' + m.k.slice(2, 4), tip: `${m.k}\n${fmtNum(m.cost, 2)} ${rows[0].cur} · ${fmtNum(m.kwh)} kWh · ${m.n} kertaa` })), { height: 120, ariaLabel: 'Supercharger-kulut kuukausittain' })}
-    <div class="list" style="margin-top:10px">${rows.slice(0, 8).map((r) => `<div class="item">${icon('bolt')}<div class="grow"><div class="t">${esc(r.site)}</div><div class="muted small">${new Date(r.t).toLocaleDateString('fi-FI')} · ${fmtNum(r.kwh)} kWh</div></div><b class="num">${fmtNum(r.cost, 2)} ${esc(r.cur)}</b></div>`).join('')}</div>`;
+    <div class="list" style="margin-top:10px">${rows.slice(0, 8).map((r) => `<div class="item">${icon('bolt')}<div class="grow"><div class="t">${esc(r.site)}</div><div class="muted small">${new Date(r.t).toLocaleDateString(LOC())} · ${fmtNum(r.kwh)} kWh</div></div><b class="num">${fmtNum(r.cost, 2)} ${esc(r.cur)}</b></div>`).join('')}</div>`;
 }

@@ -115,6 +115,7 @@ h2 { font-size: 15px; }
   background: var(--surface); display: grid; place-items: center; cursor: pointer; flex: none;
 }
 .icon-btn:hover { background: var(--surface-2); }
+.icon-btn.lang-btn { font-size: 13px; font-weight: 700; letter-spacing: .02em; color: var(--muted); }
 .icon-btn svg { width: 20px; height: 20px; }
 .spin svg { animation: spin 1s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }

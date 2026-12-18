@@ -9,8 +9,8 @@ database, only a small free Cloudflare Worker that relays the requests.
 > your browser with a simulated car, so you don't need a Tesla account and nothing is sent to Tesla.
 > You can also open the [app itself](https://bjorkmeister.github.io/salama/) and choose **Try the demo**.
 
-> **Language:** the app is available in **English** and **Finnish**. Switch with **Suomi / English**
-> on the start page or under **More → Car → Appearance and account**. New users get the language of
+> **Language:** the app is available in **English** and **Finnish**. Switch with the **EN / FI** button
+> in the top bar (or **Suomi / English** on the start page). New users get the language of
 > their browser. The setup steps below use the English button names.
 
 ## Features
